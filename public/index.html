@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LOWPOINT 低点 · 实时 PC 游戏比价</title>
+  <meta name="description" content="跨 13 家正版 PC 游戏商店实时比价。每个价格都能回到原始商店与 API 响应，带更新时间，不编价。">
+  <meta name="theme-color" content="#f1eee6">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/space-grotesk-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/instrument-serif-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body class="is-ready">
+  <div class="paper-grain" aria-hidden="true"></div>
+  <a class="skip-link" href="#compare">跳到比价台</a>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="LOWPOINT 低点，返回首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M7 9.5h18M7 16h11M7 22.5h7" stroke="currentColor" stroke-width="2.3" stroke-linecap="square"/>
+          <circle cx="24.5" cy="22.5" r="3.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-type">LOWPOINT<em>低点</em></span>
+    </a>
+
+    <nav class="main-nav" aria-label="主导航">
+      <a href="#compare">比价台</a>
+      <a href="#deals">今日低价</a>
+      <a href="#method">数据源</a>
+    </nav>
+
+    <div class="header-actions">
+      <div class="currency-switch" role="group" aria-label="显示货币">
+        <button type="button" data-currency="USD" class="is-active" aria-pressed="true">USD</button>
+        <button type="button" data-currency="CNY" aria-pressed="false">CNY</button>
+      </div>
+      <a class="live-pill" id="live-pill" href="#method" data-state="connecting" aria-label="查看数据源状态与实时价格说明">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="live-label">连接数据源</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow hero-eyebrow"><span class="eyebrow-index">NO. 001</span> LIVE GAME PRICE INDEX</p>
+        <h1 id="hero-title">同一款游戏，<br><em>没必要买贵。</em></h1>
+        <p class="lede">跨 <span id="lede-store-count">13</span> 家正版 PC 游戏商店实时取价。每个数字都能点回商店和 API 原始响应，带更新时间，不编价。</p>
+
+        <div class="search-wrap">
+          <form class="search-form" id="search-form" role="search" autocomplete="off">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/>
+              <path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+            </svg>
+            <label class="sr-only" for="game-search">搜索游戏</label>
+            <input id="game-search" name="q" type="search" placeholder="搜索游戏，比如 Elden Ring" aria-controls="search-panel" aria-expanded="false" autocomplete="off" spellcheck="false">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+            <button class="search-submit" type="submit">
+              比价
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.5"/></svg>
+            </button>
+          </form>
+          <div class="search-panel" id="search-panel" hidden></div>
+          <div class="search-hints">
+            <span>快速比价</span>
+            <button type="button" data-quick-search="Clair Obscur: Expedition 33">Clair Obscur</button>
+            <button type="button" data-quick-search="Elden Ring">Elden Ring</button>
+            <button type="button" data-quick-search="Red Dead Redemption 2">RDR2</button>
+            <button type="button" data-quick-search="Silent Hill 2">Silent Hill 2</button>
+          </div>
+        </div>
+
+        <dl class="proof-row">
+          <div>
+            <dt>正版商店</dt>
+            <dd><span id="stat-stores">—</span><small>家</small></dd>
+          </div>
+          <div>
+            <dt>自动核对</dt>
+            <dd>30<small>s</small></dd>
+          </div>
+          <div>
+            <dt>可回溯报价</dt>
+            <dd>100<small>%</small></dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="hero-visual" aria-busy="true">
+        <div class="hero-poster skeleton-poster" id="hero-poster">
+          <div class="skeleton-block hero-skeleton-art"></div>
+          <div class="skeleton-lines">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <p class="poster-note"><span>↳</span> 报价自动刷新 · 不是一张截图</p>
+      </div>
+    </section>
+
+    <div class="ticker" aria-label="实时低价滚动">
+      <div class="ticker-label"><span class="live-dot" aria-hidden="true"></span> LIVE DEALS</div>
+      <div class="ticker-viewport">
+        <div class="ticker-track" id="ticker-track" aria-hidden="true">
+          <span class="ticker-loading">正在读取商店报价…</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="workspace section shell" id="compare" aria-labelledby="compare-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-index">02</span> THE COMPARISON</p>
+          <h2 id="compare-title">把价格摊开看。</h2>
+        </div>
+        <div class="sync-box">
+          <span class="sync-line"><span class="sync-dot" aria-hidden="true"></span><span id="sync-copy">等待实时报价</span></span>
+          <span class="sync-countdown" id="sync-countdown">30s 后核对</span>
+          <button class="refresh-btn" id="refresh-btn" type="button" aria-label="立即刷新报价" title="立即刷新报价">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16.1 8.2A6.3 6.3 0 1 0 16 12" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M16.2 3.8v4.6h-4.6" stroke="currentColor" stroke-width="1.7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <aside class="game-card" id="game-card" aria-label="所选游戏">
+          <div class="game-card-skeleton">
+            <div class="skeleton-block"></div>
+            <div class="skeleton-lines"><span></span><span></span></div>
+          </div>
+        </aside>
+
+        <div class="offers-card" id="offers-card" aria-busy="true">
+          <div class="offers-skeleton">
+            <div class="skeleton-lines"><span></span><span></span><span></span></div>
+            <div class="skeleton-block"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="deals-section section shell" id="deals" aria-labelledby="deals-title">
+      <div class="section-head section-head-split">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-index">03</span> TODAY'S SHORTLIST</p>
+          <h2 id="deals-title">今天，先看这几款。</h2>
+        </div>
+        <p class="section-aside">每一张卡都是一个实时比价入口。<br>点开，价格来源和更新时间一起看。</p>
+      </div>
+      <div class="featured-grid" id="featured-grid">
+        <div class="deal-skeleton"></div>
+        <div class="deal-skeleton"></div>
+        <div class="deal-skeleton"></div>
+      </div>
+    </section>
+
+    <section class="method" id="method" aria-labelledby="method-title">
+      <div class="method-inner shell">
+        <div class="method-top">
+          <div class="method-intro">
+            <p class="eyebrow eyebrow-light"><span class="eyebrow-index">04</span> PROOF OF PRICE</p>
+            <h2 id="method-title">价格可以变，<br>来源不能糊。</h2>
+            <p>这个站不预置商品价格。页面打开时，服务端向公开数据源请求报价，并记录每次响应的地址、状态码、耗时和抓取时间。你看到的每一行，都可以沿着链接回到源头。</p>
+          </div>
+
+          <div class="source-stack">
+            <article class="source-card">
+              <span class="source-no">01</span>
+              <div class="source-title">
+                <p>PRICE AGGREGATOR</p>
+                <h3>CheapShark API</h3>
+              </div>
+              <p class="source-desc">聚合 Steam、GOG、Fanatical、Epic 等 13 家正版商店的当前 PC 游戏报价。服务端每 30 秒按需重取所选游戏。</p>
+              <div class="source-links">
+                <a href="https://apidocs.cheapshark.com/" target="_blank" rel="noopener noreferrer">公开 API 文档 ↗</a>
+                <button type="button" class="text-btn js-open-audit">本次原始响应 ↗</button>
+              </div>
+            </article>
+
+            <article class="source-card">
+              <span class="source-no">02</span>
+              <div class="source-title">
+                <p>THE FINAL WORD</p>
+                <h3>商店结账页</h3>
+              </div>
+              <p class="source-desc">聚合价只做横向比较，不替代商店。每一行“去商店”都通过 CheapShark 的 dealID 落地到对应商店，最终价格、地区与税费以结账页为准。</p>
+              <div class="source-links">
+                <a href="https://www.cheapshark.com/" target="_blank" rel="noopener noreferrer">CheapShark 主站 ↗</a>
+                <a href="#compare">回到比价台 ↑</a>
+              </div>
+            </article>
+
+            <article class="source-card">
+              <span class="source-no">03</span>
+              <div class="source-title">
+                <p>FX REFERENCE</p>
+                <h3>新浪财经 · Frankfurter</h3>
+              </div>
+              <p class="source-desc">人民币金额仅按公开 USD/CNY 行情换算。优先取新浪财经在岸人民币报价，失败时回退到 Frankfurter / ECB 参考汇率；不参与商店排序。</p>
+              <div class="source-links">
+                <a href="https://hq.sinajs.cn/list=fx_susdcny" target="_blank" rel="noopener noreferrer">查看汇率接口 ↗</a>
+                <button type="button" class="text-btn" id="fx-method-btn">查看当前汇率</button>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="method-flow" aria-label="取价流程">
+          <div><span>01</span><b>浏览器请求</b><small>30s 循环</small></div>
+          <i aria-hidden="true">→</i>
+          <div><span>02</span><b>本地服务端</b><small>校验 / 缓存 / 计时</small></div>
+          <i aria-hidden="true">→</i>
+          <div><span>03</span><b>公开数据源</b><small>CheapShark · 新浪财经</small></div>
+          <i aria-hidden="true">→</i>
+          <div><span>04</span><b>带凭证上屏</b><small>URL + 时间戳</small></div>
+        </div>
+
+        <div class="method-notes">
+          <p><b>刷新口径</b> 所选游戏每 30 秒重新核对一次；商店列表每 24 小时刷新；汇率每 2 分钟刷新。商店自身的价格更新并非秒级，页面不会伪造跳动。</p>
+          <p><b>比价口径</b> 同一商店存在多个版本时，保留该商店价格最低的一条；美元为商店原始计价，人民币仅作参考；同一款游戏可能有地区限制。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner shell">
+      <div class="footer-callout">
+        <div>
+          <p class="eyebrow eyebrow-light">NO FAKE PRICES</p>
+          <p class="footer-big">不编价格。</p>
+          <p class="footer-sub">价格会变，来源不会。</p>
+        </div>
+        <a href="#top" class="back-top">回到顶部 <span>↑</span></a>
+      </div>
+      <div class="footer-wordmark" aria-hidden="true">LOWPOINT</div>
+      <div class="footer-meta">
+        <p>LOWPOINT / 低点 · 把价格来源摆在台面上的 PC 游戏比价站。</p>
+        <p>数据：CheapShark · 新浪财经 · Frankfurter <span>·</span> 非官方项目，不构成购买担保。</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="audit-dialog" id="audit-dialog" aria-labelledby="audit-title">
+    <div class="audit-shell">
+      <header class="audit-head">
+        <div>
+          <p class="eyebrow">PRICE RECEIPT</p>
+          <h2 id="audit-title">价格凭证</h2>
+        </div>
+        <button class="dialog-close" id="audit-close" type="button" aria-label="关闭价格凭证">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+      </header>
+      <div class="audit-body" id="audit-body">
+        <div class="audit-loading"><span class="spinner"></span> 正在读取最近一次上游响应…</div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript>
+    <div class="noscript">这个比价台需要 JavaScript 才能拉取实时价格。请启用 JavaScript 后刷新。</div>
+  </noscript>
+</body>
+</html>
