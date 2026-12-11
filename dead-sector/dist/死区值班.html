@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050706">
+<title>死区值班 · DEAD SECTOR</title>
+<style>/* ================= 死区值班 · DEAD SECTOR ================= */
+:root{
+  --bg:#080a09; --ink:#e8efe6; --dim:#8b9a88; --dim2:#5a6a58;
+  --acid:#b8f04a; --blood:#e5484d; --amber:#ffb347; --teal:#4ee0c8;
+  --panel:rgba(10,14,12,.86); --line:rgba(184,240,74,.16);
+  --mono: ui-monospace,"Cascadia Code",Consolas,"Courier New",monospace;
+  --sans:"Inter","Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#050706;overflow:hidden;color:var(--ink);font-family:var(--sans)}
+body{-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:
+  radial-gradient(1200px 700px at 50% 30%, #0d1410, #050706 70%)}
+#frame{
+  position:relative; width:min(100vw, calc(100vh * 1.6)); height:min(100vh, calc(100vw / 1.6));
+  max-width:1600px; max-height:1000px; box-shadow:0 0 80px -20px #000, 0 0 0 1px rgba(184,240,74,.08);
+  overflow:hidden; background:#0a0d0a; touch-action:none;
+}
+canvas{display:block;width:100%;height:100%;image-rendering:auto;cursor:none}
+#frame.paused canvas{cursor:default}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none;font-family:var(--mono);font-size:12px;letter-spacing:.06em;
+  text-shadow:0 1px 3px rgba(0,0,0,.9);transition:opacity .3s}
+#hud.hide{opacity:0}
+.hud-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px;gap:12px}
+
+/* health */
+.health-wrap{width:min(280px,26vw)}
+.hp-label{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);letter-spacing:.18em;margin-bottom:4px}
+.hp-label b{color:var(--ink);font-weight:600}
+.hp-bar{height:11px;border:1px solid rgba(229,72,77,.5);background:rgba(20,8,8,.8);border-radius:2px;overflow:hidden;position:relative}
+.hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#8e1f22,#e5484d 60%,#ff7a6e);transition:width .18s ease-out;box-shadow:0 0 12px rgba(229,72,77,.5)}
+.hp-bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(0,0,0,.35) 18px 19px)}
+
+/* wave */
+.wave-box{text-align:center;flex:1;min-width:0}
+.wave-num{font-size:11px;letter-spacing:.4em;color:var(--dim);margin-bottom:2px}
+.wave-name{font-size:clamp(15px,2.1vw,22px);font-weight:700;letter-spacing:.14em;color:var(--acid);line-height:1.1;text-shadow:0 0 18px rgba(184,240,74,.35)}
+.wave-sub{font-size:10px;color:var(--dim2);letter-spacing:.2em;margin-top:3px}
+.wave-prog{height:3px;width:min(220px,30vw);margin:6px auto 0;background:rgba(184,240,74,.12);border-radius:2px;overflow:hidden}
+.wave-prog i{display:block;height:100%;width:0;background:var(--acid);box-shadow:0 0 10px var(--acid);transition:width .3s}
+
+/* right stats */
+.stats{text-align:right;min-width:120px}
+.stats .row{display:flex;justify-content:flex-end;gap:8px;align-items:baseline;line-height:1.5}
+.stats .k{font-size:9.5px;letter-spacing:.2em;color:var(--dim2)}
+.stats .v{font-size:15px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.stats .v.big{font-size:20px;color:var(--acid)}
+
+/* bottom */
+.hud-bot{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:flex-end;gap:16px;justify-content:space-between}
+.xp-wrap{flex:1;max-width:520px}
+.xp-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.18em;color:var(--dim2);margin-bottom:4px}
+.xp-label b{color:var(--acid)}
+.xp-bar{height:7px;background:rgba(184,240,74,.08);border:1px solid rgba(184,240,74,.28);border-radius:2px;overflow:hidden}
+.xp-fill{height:100%;width:0;background:linear-gradient(90deg,#5f8c1e,var(--acid));box-shadow:0 0 14px rgba(184,240,74,.55);transition:width .18s}
+
+.gun-box{display:flex;align-items:center;gap:10px}
+.gun-icon{width:42px;height:26px;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;background:rgba(10,14,12,.7)}
+.gun-icon svg{width:34px;height:16px;opacity:.9}
+.gun-name{font-size:12px;color:var(--ink);letter-spacing:.1em}
+.gun-keys{display:flex;gap:4px;margin-top:3px}
+.gk{font-size:9px;color:var(--dim2);border:1px solid rgba(139,154,136,.3);border-radius:2px;padding:1px 4px}
+.gk.on{color:var(--acid);border-color:rgba(184,240,74,.6);background:rgba(184,240,74,.1)}
+
+.dash-box{width:56px}
+.dash-label{font-size:9px;letter-spacing:.16em;color:var(--dim2);margin-bottom:4px;text-align:center}
+.dash-bar{height:5px;background:rgba(78,224,200,.1);border:1px solid rgba(78,224,200,.3);border-radius:2px;overflow:hidden}
+.dash-fill{height:100%;width:100%;background:var(--teal);box-shadow:0 0 10px rgba(78,224,200,.6)}
+
+/* effects overlays */
+#hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 50%,transparent 40%,rgba(180,15,20,.55) 100%);opacity:0;transition:opacity .35s}
+#hurt.on{opacity:1;transition:opacity .05s}
+#flash{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0}
+#banner{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;font-family:var(--mono);opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
+#banner.on{opacity:1;transform:none}
+#banner .b1{font-size:clamp(20px,3.4vw,34px);letter-spacing:.3em;color:var(--acid);font-weight:800;text-shadow:0 0 26px rgba(184,240,74,.5)}
+#banner .b2{font-size:11px;letter-spacing:.5em;color:var(--dim);margin-top:6px}
+#banner.red .b1{color:var(--blood);text-shadow:0 0 26px rgba(229,72,77,.6)}
+
+/* ---------- screens ---------- */
+.screen{position:absolute;inset:0;display:none;place-items:center;background:rgba(4,6,4,.82);backdrop-filter:blur(3px);z-index:20;pointer-events:auto}
+.screen.on{display:grid;animation:fade .22s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.panel{
+  width:min(680px,90%);max-height:90%;overflow:auto;padding:26px 30px;border-radius:6px;
+  background:linear-gradient(180deg,rgba(14,20,16,.97),rgba(8,11,9,.98));
+  border:1px solid rgba(184,240,74,.22);box-shadow:0 30px 90px -30px #000, inset 0 1px 0 rgba(255,255,255,.04);
+  position:relative;
+}
+.panel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--acid),transparent)}
+.panel.wide{width:min(860px,94%)}
+.kicker{font-family:var(--mono);font-size:10px;letter-spacing:.42em;color:var(--blood);margin-bottom:8px}
+h1.title{margin:0;font-size:clamp(30px,5.4vw,52px);line-height:.98;letter-spacing:.02em;font-weight:900;
+  background:linear-gradient(180deg,#f2fbe8,#9fbb7a);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1.title em{font-style:normal;color:var(--blood);-webkit-text-fill-color:var(--blood);text-shadow:0 0 30px rgba(229,72,77,.5)}
+.sub{font-family:var(--mono);font-size:11px;letter-spacing:.34em;color:var(--dim);margin:8px 0 18px}
+.lead{font-size:13.5px;line-height:1.85;color:#b9c6b2;margin:0 0 18px;max-width:56ch}
+.lead b{color:var(--acid);font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 20px;margin:18px 0 22px;font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.keys div{display:flex;gap:10px;align-items:center}
+kbd{font-family:var(--mono);font-size:10.5px;color:var(--ink);background:#151b14;border:1px solid #2c3a28;border-bottom-width:2px;border-radius:3px;padding:2px 6px;min-width:22px;text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);background:#111711;
+  border:1px solid #2b3a27;padding:12px 22px;border-radius:3px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+.btn:hover{background:#182115;border-color:rgba(184,240,74,.55);color:#d9ffb0;transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.primary{background:linear-gradient(180deg,#2b3d18,#1b2710);border-color:rgba(184,240,74,.55);color:#ddff9e}
+.btn.primary:hover{box-shadow:0 10px 30px -14px var(--acid)}
+.btn.ghost{background:transparent;color:var(--dim)}
+.btn.sm{padding:8px 14px;font-size:10.5px}
+.btn kbd{margin-left:8px;opacity:.7}
+
+.best{font-family:var(--mono);font-size:11px;color:var(--dim2);letter-spacing:.14em;margin-top:16px;display:flex;gap:18px;flex-wrap:wrap}
+.best b{color:var(--amber)}
+
+/* pause / gameover */
+.center{text-align:center}
+h2.msg{margin:0 0 4px;font-size:clamp(24px,4vw,38px);letter-spacing:.08em;font-weight:800}
+h2.msg.dead{color:var(--blood);text-shadow:0 0 26px rgba(229,72,77,.45)}
+h2.msg.win{color:var(--acid);text-shadow:0 0 26px rgba(184,240,74,.45)}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(184,240,74,.14);margin:22px 0;border:1px solid rgba(184,240,74,.14)}
+.statgrid div{background:#0b100c;padding:14px 8px;text-align:center}
+.statgrid b{display:block;font-family:var(--mono);font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.statgrid span{font-size:9.5px;letter-spacing:.24em;color:var(--dim2);font-family:var(--mono)}
+
+/* upgrades */
+#levelup .panel{width:min(920px,94%)}
+.up-head{display:flex;align-items:baseline;gap:14px;margin-bottom:4px}
+.up-head h2{margin:0;font-size:24px;letter-spacing:.1em}
+.up-head .lv{font-family:var(--mono);font-size:12px;color:var(--acid);letter-spacing:.2em}
+.up-sub{font-family:var(--mono);font-size:10.5px;color:var(--dim2);letter-spacing:.24em;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{
+  position:relative;text-align:left;padding:18px 16px 16px;border-radius:4px;cursor:pointer;
+  background:linear-gradient(180deg,#121a12,#0a0f0a);border:1px solid #26331f;color:var(--ink);font-family:inherit;
+  transition:transform .14s,border-color .14s,box-shadow .14s;overflow:hidden;min-height:170px;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(184,240,74,.6);box-shadow:0 18px 40px -22px var(--acid)}
+.card::after{content:attr(data-key);position:absolute;right:10px;top:8px;font-family:var(--mono);font-size:10px;color:var(--dim2);border:1px solid #26331f;padding:1px 5px;border-radius:2px}
+.card .ico{width:34px;height:34px;margin-bottom:12px;display:grid;place-items:center;border:1px solid rgba(184,240,74,.25);border-radius:3px;background:rgba(184,240,74,.06)}
+.card .ico svg{width:20px;height:20px;stroke:var(--acid);fill:none;stroke-width:1.6}
+.card h3{margin:0 0 4px;font-size:15px;letter-spacing:.04em}
+.card .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:var(--amber);margin-bottom:8px}
+.card p{margin:0;font-size:11.5px;line-height:1.65;color:var(--dim)}
+.card.weapon{border-color:rgba(255,179,71,.35);background:linear-gradient(180deg,#1a1610,#0b0d0a)}
+.card.weapon .ico{border-color:rgba(255,179,71,.4);background:rgba(255,179,71,.07)}
+.card.weapon .ico svg{stroke:var(--amber)}
+.card.weapon::after{color:rgba(255,179,71,.7);border-color:rgba(255,179,71,.3)}
+.card.rare{border-color:rgba(78,224,200,.4);background:linear-gradient(180deg,#0d1a18,#0a0f0a)}
+.card.rare .ico{border-color:rgba(78,224,200,.4)}.card.rare .ico svg{stroke:var(--teal)}
+.card.rare .tag{color:var(--teal)}
+.card.rare::after{color:rgba(78,224,200,.8);border-color:rgba(78,224,200,.3)}
+
+/* toast */
+#toasts{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:15;pointer-events:none}
+.toast{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--acid);background:rgba(8,12,8,.85);border:1px solid rgba(184,240,74,.3);padding:6px 14px;border-radius:2px;animation:tin .25s ease-out;text-shadow:0 0 12px rgba(184,240,74,.3)}
+.toast.dim{color:var(--dim);border-color:#2a3526}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.mute{position:absolute;right:14px;bottom:14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--dim2);pointer-events:auto;cursor:pointer}
+.mute:hover{color:var(--acid)}
+
+@media (max-width:760px){
+  .cards{grid-template-columns:1fr}
+  #levelup .panel{max-height:92%}
+  .card{min-height:0;padding:14px}
+  .keys{grid-template-columns:1fr}
+  .statgrid{grid-template-columns:repeat(2,1fr)}
+  .hud-top{padding:10px 12px}
+  .hud-bot{left:12px;right:12px;bottom:10px}
+  .dash-box{width:44px}
+  .gun-keys{display:none}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <canvas id="cv"></canvas>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hide">
+      <div class="hud-top">
+        <div class="health-wrap">
+          <div class="hp-label"><span>生命体征</span><b id="hp-txt">100 / 100</b></div>
+          <div class="hp-bar"><div class="hp-fill" id="hp-fill"></div></div>
+        </div>
+        <div class="wave-box">
+          <div class="wave-num" id="wave-kicker">第 1 波</div>
+          <div class="wave-name" id="wave-name">破 晓</div>
+          <div class="wave-sub" id="wave-sub">感染者：0</div>
+          <div class="wave-prog"><i id="wave-prog"></i></div>
+        </div>
+        <div class="stats">
+          <div class="row"><span class="k">SURVIVED</span><span class="v" id="stat-time">00:00</span></div>
+          <div class="row"><span class="k">KILLS</span><span class="v" id="stat-kills">0</span></div>
+          <div class="row"><span class="k">SCORE</span><span class="v big" id="stat-score">0</span></div>
+        </div>
+      </div>
+
+      <div class="hud-bot">
+        <div class="xp-wrap">
+          <div class="xp-label"><span>LV <b id="lv-num">1</b></span><span id="xp-txt">0 / 5 XP</span></div>
+          <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+        </div>
+        <div class="gun-box">
+          <div class="gun-icon" id="gun-icon"></div>
+          <div>
+            <div class="gun-name" id="gun-name">手枪</div>
+            <div class="gun-keys" id="gun-keys"></div>
+          </div>
+        </div>
+        <div class="dash-box">
+          <div class="dash-label">冲刺</div>
+          <div class="dash-bar"><div class="dash-fill" id="dash-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hurt"></div>
+    <div id="flash"></div>
+    <div id="banner"><div class="b1"></div><div class="b2"></div></div>
+    <div id="toasts"></div>
+    <div class="mute" id="mute">[M] 声音 开</div>
+
+    <!-- ================= 主菜单 ================= -->
+    <section id="menu" class="screen on">
+      <div class="panel">
+        <div class="kicker">SECTOR 7 · 值班记录 · 第 41 天</div>
+        <h1 class="title">死区值班<em>.</em></h1>
+        <div class="sub">DEAD SECTOR — 一只鼠标，一盏头灯，守到天亮</div>
+        <p class="lead">城市断电第 41 天。你是最后一个还愿意值班的<b>机房幸存者</b>。<br>
+          每晚都有东西从黑暗里摸过来。<b>撑过 10 波</b>，救援直升机就会落地；撑不过，就把名字留在墙上。</p>
+        <div class="keys">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</div>
+          <div><kbd>鼠标</kbd> 瞄准 · <kbd>按住左键</kbd> 射击</div>
+          <div><kbd>Shift</kbd> / <kbd>空格</kbd> 冲刺</div>
+          <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 换枪</div>
+          <div><kbd>P</kbd> / <kbd>Esc</kbd> 暂停</div>
+          <div><kbd>M</kbd> 静音</div>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btn-start">开始值班 <kbd>↵</kbd></button>
+          <button class="btn ghost sm" id="btn-howto">生存须知</button>
+        </div>
+        <div class="best">
+          <span>最高记录 · 第 <b id="best-wave">0</b> 波</span>
+          <span>最高分 · <b id="best-score">0</b></span>
+          <span>总击杀 · <b id="best-kills">0</b></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 暂停 ================= -->
+    <section id="pause" class="screen">
+      <div class="panel center">
+        <div class="kicker">PAUSED</div>
+        <h2 class="msg">暂停 · 屏住呼吸</h2>
+        <p class="lead" style="margin:12px auto 0;text-align:center">外面还有 <b id="pause-left">0</b> 只没死透。</p>
+        <div class="statgrid">
+          <div><b id="p-wave">1</b><span>波次</span></div>
+          <div><b id="p-kills">0</b><span>击杀</span></div>
+          <div><b id="p-score">0</b><span>分数</span></div>
+          <div><b id="p-time">00:00</b><span>存活</span></div>
+        </div>
+        <div class="row" style="justify-content:center">
+          <button class="btn primary" id="btn-resume">继续 <kbd>P</kbd></button>
+          <button class="btn ghost" id="btn-quit">放弃本局</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 升级 ================= -->
+    <section id="levelup" class="screen">
+      <div class="panel">
+        <div class="up-head"><h2>强 化</h2><span class="lv" id="up-lv">LV 2</span></div>
+        <div class="up-sub">三选一 · 按 1 / 2 / 3 快速选择</div>
+        <div class="cards" id="up-cards"></div>
+      </div>
+    </section>
+
+    <!-- ================= 结算 ================= -->
+    <section id="gameover" class="screen">
+      <div class="panel center">
+        <div class="kicker">SIGNAL LOST</div>
+        <h2 class="msg dead">值班结束</h2>
+        <div class="sub" style="margin-bottom:0" id="go-wave">倒在第 1 波</div>
+        <div class="statgrid">
+          <div><b id="go-wave-n">1</b><span>波次</span></div>
+          <div><b id="go-kills">0</b><span>击杀</span></div>
+          <div><b id="go-score">0</b><span>分数</span></div>
+          <div><b id="go-time">00:00</b><span>存活</span></div>
+        </div>
+        <p class="lead" style="text-align:center;margin:0 auto 4px" id="go-verdict">灯灭了。</p>
+        <div class="best" style="justify-content:center"><span id="go-best"></span></div>
+        <div class="row" style="justify-content:center;margin-top:22px">
+          <button class="btn primary" id="btn-retry">再来一夜 <kbd>R</kbd></button>
+          <button class="btn ghost" id="btn-menu">返回菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 胜利 ================= -->
+    <section id="victory" class="screen">
+      <div class="panel center">
+        <div class="kicker">EVAC · 直升机已降落</div>
+        <h2 class="msg win">你活到了天亮</h2>
+        <div class="sub" style="margin-bottom:0">10 波 · 存活 <span id="vc-time">00:00</span></div>
+        <div class="statgrid">
+          <div><b id="vc-wave">10</b><span>波次</span></div>
+          <div><b id="vc-kills">0</b><span>击杀</span></div>
+          <div><b id="vc-score">0</b><span>分数</span></div>
+          <div><b id="vc-lv">1</b><span>等级</span></div>
+        </div>
+        <p class="lead" style="text-align:center;margin:0 auto 4px">名单上划掉了一个名字。你可以继续守下去，看看自己能撑到第几波。</p>
+        <div class="row" style="justify-content:center;margin-top:18px">
+          <button class="btn primary" id="btn-endless">继续挑战</button>
+          <button class="btn ghost" id="btn-vmenu">返回菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 说明 ================= -->
+    <section id="howto" class="screen">
+      <div class="panel">
+        <div class="kicker">FIELD MANUAL</div>
+        <h2 class="msg" style="font-size:26px;text-align:left">生存须知</h2>
+        <p class="lead">· 头灯只照前方 <b>扇形区域</b>，背后来的东西你看不清，但听得见。<br>
+        · <b>绿光</b>是经验，走近自动吸；<b>红十字</b>是医疗包，能回 25 点血。<br>
+        · 每升一级从三张卡里选一张，<b>武器卡</b>是橙色边、<b>稀有卡</b>是青色边。<br>
+        · 每 5 波来一个<b>大块头</b>，它一拳能打掉你四分之一血。<br>
+        · 冲刺有 <b>3 秒</b>冷却，冲刺瞬间无敌，用来穿出包围圈。</p>
+        <div class="row"><button class="btn" id="btn-howto-back">返回</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>/*!
+ * 死区值班 DEAD SECTOR — 单文件网页游戏
+ * 构建产物，请勿直接手改；源码在 src/，由 build.mjs 生成。
+ * 无外部依赖：无图片、无字体、无音频文件，全部程序化生成。
+ */
+/* ============================================================
+   纯函数层：不依赖 DOM / Canvas / 时间，供游戏与回归测试共用
+   ============================================================ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.Logic = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /** 升到下一级所需经验：随等级单调递增 */
+  function xpNeed(level) {
+    return Math.round(5 + (level - 1) * 4.2 + Math.pow(level, 1.55));
+  }
+
+  /** 第 n 波的僵尸总数（含首领），上限 52 */
+  function waveCount(n) {
+    return Math.min(52, Math.round(4 + n * 2.3 + Math.max(0, n - 5) * 1.4));
+  }
+
+  /** 第 n 波各类僵尸的抽取权重（百分比） */
+  function waveWeights(n) {
+    return {
+      brute: n >= 4 ? Math.min(16, 2 + n * 1.5) : 0,
+      spitter: n >= 3 ? Math.min(20, 4 + n * 1.9) : 0,
+      runner: n >= 2 ? Math.min(38, 8 + n * 3.2) : 0
+    };
+  }
+
+  /** 按 [0,100) 的随机数决定僵尸类型 */
+  function pickType(roll, n) {
+    const w = waveWeights(n);
+    if (roll < w.brute) return 'brute';
+    if (roll < w.brute + w.spitter) return 'spitter';
+    if (roll < w.brute + w.spitter + w.runner) return 'runner';
+    return 'walker';
+  }
+
+  /** 每 5 波出现一次首领 */
+  function bossWave(n) { return n % 5 === 0; }
+
+  /** 单发子弹伤害：基础 × 加成 × 暴击倍率 */
+  function hitDamage(base, mul, crit) {
+    return base * mul * (crit ? 2 : 1);
+  }
+
+  /**
+   * 纯函数式经验结算，支持一次拾取跨多级。
+   * @param {{level:number,xp:number,xpNext:number}} s
+   * @param {number} gain
+   * @param {(level:number)=>number} need 升级所需经验函数
+   */
+  function applyXP(s, gain, need) {
+    need = need || xpNeed;
+    let level = s.level, xp = s.xp + gain, xpNext = s.xpNext, gained = 0;
+    while (xp >= xpNext) {
+      xp -= xpNext;
+      level++;
+      gained++;
+      xpNext = need(level);
+    }
+    return { level, xp, xpNext, gained };
+  }
+
+  /** 存档结构校验：字段缺失或类型不符返回 false */
+  const SAVE_FIELDS = { bestWave: 'number', bestScore: 'number', bestKills: 'number', totalRuns: 'number', muted: 'boolean' };
+  function saveSchemaOK(o) {
+    if (!o || typeof o !== 'object') return false;
+    return Object.keys(SAVE_FIELDS).every((k) => typeof o[k] === SAVE_FIELDS[k]);
+  }
+
+  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, bossWave, hitDamage, applyXP, saveSchemaOK };
+});
+
+
+/* ============================================================
+   死区值班 DEAD SECTOR — 核心：工具 / 存档 / 音效 / 输入 / 渲染基础
+   ============================================================ */
+'use strict';
+
+const VIEW_W = 960, VIEW_H = 600;
+const WORLD_W = 1400, WORLD_H = 900;
+const TAU = Math.PI * 2;
+/* 仅调试用：地址后加 ?dev=1 才启用 L/ K / V 三个测试键与低经验门槛 */
+const DEV = /[?&]dev=1(?:&|$)/.test(location.search);
+
+/* 运行期错误收集：冒烟测试通过它判断有没有抛异常，也方便现场排障 */
+const BootErrors = [];
+window.__err = BootErrors;
+addEventListener('error', (e) => { BootErrors.push(String(e.message || e.error)); });
+addEventListener('unhandledrejection', (e) => { BootErrors.push('rejection: ' + String(e.reason)); });
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a = 1, b = 0) => b + Math.random() * (a - b);
+const randi = (a, b) => Math.floor(rand(b + 1, a));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const dist2 = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay; return dx * dx + dy * dy; };
+const dist = (ax, ay, bx, by) => Math.sqrt(dist2(ax, ay, bx, by));
+const angTo = (ax, ay, bx, by) => Math.atan2(by - ay, bx - ax);
+const fmtTime = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------------- 存档 ---------------- */
+const Save = {
+  KEY: 'deadsector.save.v1',
+  d: { bestWave: 0, bestScore: 0, bestKills: 0, totalRuns: 0, muted: false, seen: false },
+  load() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (raw) Object.assign(this.d, JSON.parse(raw));
+    } catch (e) { /* 存档损坏时静默回退 */ }
+    return this.d;
+  },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch (e) {} },
+  submit(run) {
+    const d = this.d;
+    d.bestWave = Math.max(d.bestWave, run.wave);
+    d.bestScore = Math.max(d.bestScore, run.score);
+    d.bestKills = Math.max(d.bestKills, run.kills);
+    d.totalRuns++;
+    this.save();
+  }
+};
+
+/* ---------------- 音效（纯合成，无外部资源） ---------------- */
+const Sound = {
+  ctx: null, master: null,
+  get muted() { return Save.d.muted; },
+  init() {
+    if (this.ctx) return;
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.55;
+      this.master.connect(this.ctx.destination);
+    } catch (e) { this.ctx = null; }
+  },
+  noise(dur = 0.12, vol = 0.3, freq = 1200, q = 1, slide = 0) {
+    if (!this.ctx || this.muted) return;
+    const c = this.ctx, n = c.sampleRate * dur;
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    const g = c.createGain(); g.gain.value = vol;
+    if (slide) bp.frequency.exponentialRampToValueAtTime(Math.max(60, freq + slide), c.currentTime + dur);
+    src.connect(bp).connect(g).connect(this.master);
+    src.start();
+  },
+  tone(freq, dur = 0.1, type = 'square', vol = 0.12, slide = 0) {
+    if (!this.ctx || this.muted) return;
+    const c = this.ctx, t0 = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(this.master); o.start(t0); o.stop(t0 + dur + 0.03);
+  },
+  shot(kind) {
+    if (kind === 'shotgun') { this.noise(0.16, 0.34, 700, 0.7, -400); this.tone(90, 0.14, 'sawtooth', 0.1, -50); }
+    else if (kind === 'smg') { this.noise(0.05, 0.16, 1800, 1.2, -600); this.tone(320, 0.04, 'square', 0.05, -80); }
+    else if (kind === 'rifle') { this.noise(0.12, 0.3, 1000, 0.9, -500); this.tone(150, 0.1, 'sawtooth', 0.08, -60); }
+    else { this.noise(0.07, 0.22, 1400, 1, -700); this.tone(220, 0.06, 'square', 0.06, -100); }
+  },
+  hit() { this.noise(0.05, 0.18, 420, 1.6, -200); },
+  kill() { this.noise(0.18, 0.22, 260, 0.8, -140); this.tone(70, 0.16, 'sine', 0.09, -20); },
+  hurt() { this.tone(110, 0.24, 'sawtooth', 0.14, -60); this.noise(0.12, 0.2, 240, 0.6, -100); },
+  levelup() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.16, 'triangle', 0.09), i * 70)); },
+  pickup() { this.tone(880, 0.06, 'triangle', 0.06); this.tone(1320, 0.08, 'triangle', 0.05); },
+  wave() { this.tone(196, 0.5, 'sine', 0.08, -30); },
+  over() { [330, 262, 208, 156].forEach((f, i) => setTimeout(() => this.tone(f, 0.4, 'sawtooth', 0.08, -20), i * 160)); },
+  win() { [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 0.3, 'triangle', 0.08), i * 130)); }
+};
+
+/* ---------------- 输入 ---------------- */
+const Input = {
+  keys: {}, pressed: {},
+  mouse: { x: VIEW_W / 2, y: VIEW_H / 2, wx: 0, wy: 0, down: false, inside: true },
+  touch: { move: null, aim: null },
+  bind() {
+    addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+      if (!Input.keys[k]) Input.pressed[k] = true;
+      Input.keys[k] = true;
+      onKey(k);
+    });
+    addEventListener('keyup', (e) => { Input.keys[e.key.toLowerCase()] = false; });
+    addEventListener('blur', () => { Input.keys = {}; });
+
+    const cv = document.getElementById('cv');
+    cv.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      Sound.init();
+      if (e.pointerType === 'touch') {
+        const p = viewPos(e);
+        if (p.x < VIEW_W / 2 && !Input.touch.move) Input.touch.move = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: e.pointerId };
+        else if (p.x >= VIEW_W / 2 && !Input.touch.aim) { Input.touch.aim = { ox: p.x, oy: p.y, x: p.x, y: p.y, id: e.pointerId }; Input.mouse.down = true; }
+      } else {
+        Input.mouse.down = true;
+        const p = viewPos(e); Input.mouse.x = p.x; Input.mouse.y = p.y;
+      }
+    });
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') {
+        const p = viewPos(e);
+        [Input.touch.move, Input.touch.aim].forEach((t) => { if (t && t.id === e.pointerId) { t.x = p.x; t.y = p.y; } });
+        if (Input.touch.aim && Input.touch.aim.id === e.pointerId) { Input.mouse.x = p.x; Input.mouse.y = p.y; }
+      } else {
+        const p = viewPos(e); Input.mouse.x = p.x; Input.mouse.y = p.y; Input.mouse.inside = true;
+      }
+    });
+    const up = (e) => {
+      if (e.pointerType === 'touch') {
+        if (Input.touch.move && Input.touch.move.id === e.pointerId) Input.touch.move = null;
+        if (Input.touch.aim && Input.touch.aim.id === e.pointerId) { Input.touch.aim = null; Input.mouse.down = false; }
+      } else Input.mouse.down = false;
+    };
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  },
+  reset() { this.keys = {}; this.pressed = {}; this.mouse.down = false; this.touch.move = null; this.touch.aim = null; },
+  axis() {
+    let x = 0, y = 0;
+    if (this.keys['a'] || this.keys['arrowleft']) x -= 1;
+    if (this.keys['d'] || this.keys['arrowright']) x += 1;
+    if (this.keys['w'] || this.keys['arrowup']) y -= 1;
+    if (this.keys['s'] || this.keys['arrowdown']) y += 1;
+    if (this.touch.move) {
+      const t = this.touch.move, dx = t.x - t.ox, dy = t.y - t.oy, m = Math.hypot(dx, dy) || 1;
+      const k = Math.min(1, m / 46);
+      x += (dx / m) * k; y += (dy / m) * k;
+    }
+    const m = Math.hypot(x, y);
+    return m > 1 ? { x: x / m, y: y / m } : { x, y };
+  }
+};
+
+/* ---------------- 画布 ---------------- */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let DPR = 1, CSS_W = 0, CSS_H = 0, SCALE = 1, OFF_X = 0, OFF_Y = 0;
+
+function resizeCanvas() {
+  const r = cv.getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  CSS_W = r.width; CSS_H = r.height;
+  cv.width = Math.max(1, Math.round(CSS_W * DPR));
+  cv.height = Math.max(1, Math.round(CSS_H * DPR));
+  SCALE = Math.min(CSS_W / VIEW_W, CSS_H / VIEW_H);
+  OFF_X = (CSS_W - VIEW_W * SCALE) / 2;
+  OFF_Y = (CSS_H - VIEW_H * SCALE) / 2;
+}
+function viewPos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left - OFF_X) / SCALE, y: (e.clientY - r.top - OFF_Y) / SCALE };
+}
+function beginView() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, CSS_W, CSS_H);
+  ctx.translate(OFF_X, OFF_Y);
+  ctx.scale(SCALE, SCALE);
+}
+addEventListener('resize', () => { resizeCanvas(); });
+
+/* ---------------- 绘图小工具 ---------------- */
+function circle(x, y, r, fill, stroke, lw = 1.5) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function glowCircle(x, y, r, color, alpha = 0.35) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = alpha; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+}
+function shadowEllipse(x, y, rx, ry, a = 0.35) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.fill();
+}
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/* ---------------- 地面（一次性烘焙，血渍也画在这上面） ---------------- */
+let groundCanvas = null, groundCtx = null;
+function bakeGround() {
+  groundCanvas = document.createElement('canvas');
+  groundCanvas.width = WORLD_W; groundCanvas.height = WORLD_H;
+  const g = groundCanvas.getContext('2d');
+  groundCtx = g;
+
+  g.fillStyle = '#1b221a'; g.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // 大块明暗
+  for (let i = 0; i < 26; i++) {
+    const x = rand(WORLD_W), y = rand(WORLD_H), r = rand(320, 90);
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    const c = Math.random() > 0.5 ? '36,44,32' : '10,14,10';
+    rg.addColorStop(0, 'rgba(' + c + ',0.55)'); rg.addColorStop(1, 'rgba(' + c + ',0)');
+    g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // 停车场白线
+  g.save();
+  for (let i = 0; i < 7; i++) {
+    const x = 120 + i * 190;
+    g.fillStyle = 'rgba(210,225,190,0.055)';
+    g.fillRect(x, 90, 7, 720);
+  }
+  g.fillStyle = 'rgba(210,225,190,0.045)'; g.fillRect(60, 470, 1280, 8);
+  g.restore();
+
+  // 沥青颗粒
+  for (let i = 0; i < 5200; i++) {
+    const x = rand(WORLD_W), y = rand(WORLD_H);
+    const v = rand(1);
+    g.fillStyle = v > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.3)';
+    g.fillRect(x, y, rand(3, 1), rand(3, 1));
+  }
+  // 裂缝
+  g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 1.4;
+  for (let i = 0; i < 16; i++) {
+    let x = rand(WORLD_W), y = rand(WORLD_H);
+    g.beginPath(); g.moveTo(x, y);
+    const steps = randi(4, 12);
+    for (let s = 0; s < steps; s++) { x += rand(38, -38); y += rand(38, -38); g.lineTo(x, y); }
+    g.stroke();
+  }
+  // 旧血渍
+  for (let i = 0; i < 10; i++) {
+    const x = rand(WORLD_W), y = rand(WORLD_H), r = rand(60, 18);
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(70,12,14,0.5)'); rg.addColorStop(1, 'rgba(70,12,14,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  // 碎石与残骸
+  for (let i = 0; i < 130; i++) {
+    const x = rand(WORLD_W), y = rand(WORLD_H);
+    g.save(); g.translate(x, y); g.rotate(rand(TAU));
+    g.fillStyle = Math.random() > 0.6 ? 'rgba(160,170,150,0.10)' : 'rgba(0,0,0,0.4)';
+    g.fillRect(0, 0, rand(16, 3), rand(6, 2));
+    g.restore();
+  }
+  // 杂草
+  for (let i = 0; i < 340; i++) {
+    const x = rand(WORLD_W), y = rand(WORLD_H);
+    g.strokeStyle = 'rgba(120,160,90,' + rand(0.3, 0.08) + ')'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(6, -6), y - rand(10, 3)); g.stroke();
+  }
+  // 边界的黑暗
+  const edge = g.createLinearGradient(0, 0, 0, WORLD_H);
+  edge.addColorStop(0, 'rgba(0,0,0,0.6)'); edge.addColorStop(0.15, 'rgba(0,0,0,0)');
+  edge.addColorStop(0.85, 'rgba(0,0,0,0)'); edge.addColorStop(1, 'rgba(0,0,0,0.6)');
+  g.fillStyle = edge; g.fillRect(0, 0, WORLD_W, WORLD_H);
+  const edge2 = g.createLinearGradient(0, 0, WORLD_W, 0);
+  edge2.addColorStop(0, 'rgba(0,0,0,0.6)'); edge2.addColorStop(0.12, 'rgba(0,0,0,0)');
+  edge2.addColorStop(0.88, 'rgba(0,0,0,0)'); edge2.addColorStop(1, 'rgba(0,0,0,0.6)');
+  g.fillStyle = edge2; g.fillRect(0, 0, WORLD_W, WORLD_H);
+}
+
+function splatGround(x, y, r, color) {
+  if (!groundCtx) return;
+  const g = groundCtx;
+  g.globalAlpha = 0.55;
+  for (let i = 0; i < 5; i++) {
+    const a = rand(TAU), d = rand(r, 0);
+    g.fillStyle = color;
+    g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rand(r * 0.8, r * 0.2), 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---------------- 灯光遮罩 ---------------- */
+const lightCanvas = document.createElement('canvas');
+lightCanvas.width = VIEW_W; lightCanvas.height = VIEW_H;
+const lctx = lightCanvas.getContext('2d');
+
+function drawLighting(px, py, aim) {
+  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  lctx.clearRect(0, 0, VIEW_W, VIEW_H);
+  lctx.fillStyle = 'rgba(3,5,4,0.72)';
+  lctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  lctx.globalCompositeOperation = 'destination-out';
+
+  // 身周微光
+  let g = lctx.createRadialGradient(px, py, 6, px, py, 214);
+  g.addColorStop(0, 'rgba(0,0,0,0.98)');
+  g.addColorStop(0.42, 'rgba(0,0,0,0.66)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  lctx.fillStyle = g;
+  lctx.beginPath(); lctx.arc(px, py, 214, 0, TAU); lctx.fill();
+
+  // 头灯锥形
+  const flicker = 0.9 + Math.sin(performance.now() / 90) * 0.03 + rand(0.04, -0.02);
+  const R = 520 * flicker, HALF = 0.52;
+  g = lctx.createRadialGradient(px, py, 30, px, py, R);
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.85)');
+  g.addColorStop(0.86, 'rgba(0,0,0,0.35)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  lctx.fillStyle = g;
+  lctx.beginPath();
+  lctx.moveTo(px, py);
+  lctx.arc(px, py, R, aim - HALF, aim + HALF);
+  lctx.closePath(); lctx.fill();
+
+  // 枪口闪光 / 爆炸短暂照亮
+  if (G.flashLight > 0) {
+    const g2 = lctx.createRadialGradient(px, py, 10, px, py, 520);
+    g2.addColorStop(0, 'rgba(0,0,0,' + 0.5 * G.flashLight + ')');
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = g2;
+    lctx.beginPath(); lctx.arc(px, py, 520, 0, TAU); lctx.fill();
+  }
+  lctx.globalCompositeOperation = 'source-over';
+
+  // 光源染色
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const warm = ctx.createRadialGradient(px, py, 0, px, py, 340);
+  warm.addColorStop(0, 'rgba(255,196,120,0.10)');
+  warm.addColorStop(1, 'rgba(255,196,120,0)');
+  ctx.fillStyle = warm;
+  ctx.beginPath(); ctx.arc(px, py, 320, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  ctx.drawImage(lightCanvas, 0, 0);
+}
+
+/* ---------------- 主状态 ---------------- */
+const G = {
+  state: 'menu',
+  time: 0, runTime: 0, wave: 1, waveActive: false, betweenTimer: 0,
+  spawnQueue: [], spawnTimer: 0, waveTotal: 0, waveSpawned: 0, waveKilled: 0,
+  zombies: [], bullets: [], ebullets: [], particles: [], orbs: [], pickups: [], floaters: [],
+  player: null, camera: { x: 0, y: 0 },
+  kills: 0, score: 0, combo: 0, comboT: 0,
+  shake: 0, flashLight: 0, hitFlash: 0,
+  level: 1, xp: 0, xpNext: 5,
+  bossRef: null, pendingLevels: 0,
+  vignette: 1
+};
+
+
+/* ============================================================
+   死区值班 DEAD SECTOR — 世界：玩家 / 武器 / 尸群 / 波次 / 战斗 / 渲染
+   ============================================================ */
+
+/* ---------------- 武器表 ---------------- */
+const WEAPONS = {
+  pistol:  { slot:'1', name:'手枪',     dmg:14,  rate:3.6,  spread:0.022, speed:980,  pellets:1, life:0.85, color:'#ffe6a3', kick:2.5, size:2.6, snd:'pistol',
+             desc:'可靠的起点，无限弹药，中距离够用。' },
+  shotgun: { slot:'2', name:'霰弹枪',   dmg:10,  rate:1.25, spread:0.30,  speed:900,  pellets:7, life:0.36, color:'#ffd07a', kick:8.5, size:3.0, snd:'shotgun',
+             desc:'一次 7 颗弹丸，贴脸能把一整排掀翻，但射程很短。' },
+  smg:     { slot:'3', name:'冲锋枪',   dmg:8.5, rate:11.5, spread:0.105, speed:1080, pellets:1, life:0.70, color:'#c7f6ff', kick:1.6, size:2.2, snd:'smg',
+             desc:'每秒十一发，用来在尸群靠近前把它们削薄。' },
+  rifle:   { slot:'4', name:'战斗步枪', dmg:31,  rate:2.1,  spread:0.014, speed:1250, pellets:1, life:1.15, color:'#ff9f7a', kick:4.5, size:2.8, snd:'rifle',
+             desc:'单发高伤，专门用来点名大块头。' }
+};
+const WEAPON_ORDER = ['pistol', 'shotgun', 'smg', 'rifle'];
+
+/* ---------------- 僵尸表 ---------------- */
+const ZTYPE = {
+  walker:  { r:13, hp:36,  spd:52,  dmg:7,  xp:1,  score:10,  col:'#6f8a5e', col2:'#4d6342', name:'游荡者' },
+  runner:  { r:10, hp:24,  spd:116, dmg:5,  xp:1,  score:14,  col:'#93b06d', col2:'#5f7548', name:'疾行者' },
+  spitter: { r:12, hp:48,  spd:44,  dmg:0,  xp:2,  score:24,  col:'#7fae96', col2:'#4d6f5c', name:'吐酸者' },
+  brute:   { r:24, hp:200, spd:38,  dmg:16, xp:5,  score:44,  col:'#5d6b4e', col2:'#3a4431', name:'大块头' },
+  boss:    { r:40, hp:1500, spd:44, dmg:22, xp:20, score:320, col:'#7a3f3f', col2:'#4a2222', name:'暴君' }
+};
+
+const WAVE_NAMES = ['破 晓', '低 语', '脚 步', '铁 门', '停 电', '走 廊', '潮 水', '信 号', '冷 雨', '最后一夜'];
+const WAVE_SUB = ['第一夜总是最安静的', '它们开始学你的节奏', '别回头', '门撑不住了', '灯全灭了', '窄廊里没有退路', '像潮水一样', '电台里有人的声音', '雨会盖住血味', '直升机还有 4 分钟'];
+
+/* ---------------- 升级池 ---------------- */
+const UPGRADES = [
+  { id:'dmg',    name:'枪管加固', tag:'伤害', icon:'bullet', w:12, max:99, apply:p=>{p.stats.damage+=0.18}, desc:'所有武器伤害 <b>+18%</b>。' },
+  { id:'rate',   name:'快慢机',   tag:'射速', icon:'rate',   w:11, max:99, apply:p=>{p.stats.rate+=0.15},   desc:'射速 <b>+15%</b>。' },
+  { id:'hp',     name:'防弹插板', tag:'生命', icon:'hp',     w:10, max:99, apply:p=>{p.maxHp+=25; p.hp=Math.min(p.maxHp,p.hp+25)}, desc:'最大生命 <b>+25</b>，并立刻回复 25 点。' },
+  { id:'speed',  name:'战术靴',   tag:'移动', icon:'speed',  w:8,  max:99, apply:p=>{p.stats.speedMul+=0.09}, desc:'移动速度 <b>+9%</b>。' },
+  { id:'crit',   name:'弱点识读', tag:'暴击', icon:'crit',   w:7,  max:99, apply:p=>{p.stats.crit+=0.12},   desc:'暴击率 <b>+12%</b>，暴击造成双倍伤害。' },
+  { id:'pierce', name:'穿甲弹',   tag:'穿透', icon:'pierce', w:6,  max:99, apply:p=>{p.stats.pierce+=1},   desc:'子弹可以多穿透 <b>1</b> 个目标。' },
+  { id:'regen',  name:'应急包',   tag:'回复', icon:'regen',  w:6,  max:99, apply:p=>{p.stats.regen+=0.6},  desc:'每秒自动回复 <b>0.6</b> 点生命。' },
+  { id:'magnet', name:'回收钩',   tag:'拾取', icon:'magnet', w:5,  max:99, apply:p=>{p.stats.magnet*=1.5},  desc:'经验吸取范围 <b>+50%</b>。' },
+  { id:'knock',  name:'冲击握把', tag:'击退', icon:'knock',  w:5,  max:99, apply:p=>{p.stats.knock+=0.4},  desc:'子弹击退力度 <b>+40%</b>。' },
+  { id:'multi',  name:'双联弹匣', tag:'弹道', icon:'multi',  w:4,  max:3,  apply:p=>{p.stats.multishot+=1}, desc:'单发武器（手枪/冲锋枪/步枪）额外射出 <b>1</b> 发子弹。', rare:true },
+  { id:'dash',   name:'轻装',     tag:'冲刺', icon:'dash',   w:4,  max:99, apply:p=>{p.stats.dashCd*=0.82; p.stats.dashPow+=0.3}, desc:'冲刺冷却 <b>-18%</b>，冲刺距离更远。' }
+];
+const WEAPON_CARDS = {
+  shotgun: { name:'拾获霰弹枪', tag:'新武器', icon:'gun', w:7, desc:'近距离火力覆盖，换枪键切换。' },
+  smg:     { name:'拾获冲锋枪', tag:'新武器', icon:'gun', w:7, desc:'高射速压制，换枪键切换。' },
+  rifle:   { name:'拾获战斗步枪', tag:'新武器', icon:'gun', w:5, desc:'单发高伤，点名大块头。' }
+};
+
+/* ---------------- 玩家 ---------------- */
+function newPlayer() {
+  return {
+    x: WORLD_W / 2, y: WORLD_H / 2, r: 12,
+    hp: 100, maxHp: 100,
+    aim: -Math.PI / 2, vx: 0, vy: 0,
+    weapons: ['pistol'], wep: 0, fireCd: 0, muzzle: 0, recoil: 0,
+    inv: 0, dashCd: 0, dashT: 0, dashDx: 0, dashDy: 0,
+    up: {}, flash: 0, walk: 0,
+    stats: { damage: 1, rate: 1, speedMul: 1, pierce: 0, multishot: 0, crit: 0.05, magnet: 78, regen: 0, knock: 1, dashCd: 3.0, dashPow: 1 }
+  };
+}
+
+/* ---------------- 波次 ---------------- */
+function buildWave(n) {
+  const q = [];
+  const count = Logic.waveCount(n);
+  for (let i = 0; i < count; i++) q.push(Logic.pickType(Math.random() * 100, n));
+  if (Logic.bossWave(n)) q.push('boss');
+  return shuffle(q);
+}
+
+function startWave(n) {
+  G.wave = n; G.waveActive = true;
+  G.spawnQueue = buildWave(n);
+  G.waveTotal = G.spawnQueue.length;
+  G.waveSpawned = 0; G.spawnTimer = n % 5 === 0 ? 1.6 : 0.6;
+  showBanner('第 ' + n + ' 波', WAVE_NAMES[(n - 1) % 10] + ' · ' + WAVE_SUB[(n - 1) % 10]);
+  Sound.wave();
+  updateHUDWave();
+}
+
+function updateWaves(dt) {
+  if (!G.waveActive) {
+    if (G.betweenTimer > 0) {
+      G.betweenTimer -= dt;
+      if (G.betweenTimer <= 0) startWave(G.wave + 1);
+    }
+    return;
+  }
+  // 出怪
+  if (G.spawnQueue.length) {
+    G.spawnTimer -= dt;
+    if (G.spawnTimer <= 0) {
+      const t = G.spawnQueue.pop();
+      G.spawnTimer = Math.max(0.22, 0.95 - G.wave * 0.045);
+      spawnZombie(t);
+      G.waveSpawned++;
+    }
+  }
+  // 波次结束判定
+  if (!G.spawnQueue.length && G.zombies.length === 0) {
+    G.waveActive = false;
+    G.score += G.wave * 120;
+    if (G.wave === 10 && !G.endless) { winGame(); return; }
+    G.betweenTimer = 5;
+    showBanner('第 ' + G.wave + ' 波 · 清除', '喘口气 · 5 秒后来下一批');
+    updateHUDWave();
+  }
+}
+
+function spawnZombie(type) {
+  const T = ZTYPE[type];
+  const p = G.player;
+  let x, y, tries = 0;
+  do {
+    const a = rand(TAU), d = rand(820, 620);
+    x = clamp(p.x + Math.cos(a) * d, 40, WORLD_W - 40);
+    y = clamp(p.y + Math.sin(a) * d, 40, WORLD_H - 40);
+    tries++;
+  } while (dist2(x, y, p.x, p.y) < 320 * 320 && tries < 12);
+
+  const hpScale = 1 + (G.wave - 1) * 0.17 + Math.max(0, G.wave - 8) * 0.12;
+  const spdScale = 1 + Math.min(0.55, G.wave * 0.022);
+  const z = {
+    type, x, y, r: T.r,
+    hp: Math.round(T.hp * hpScale), maxHp: Math.round(T.hp * hpScale),
+    spd: T.spd * spdScale * rand(1.08, 0.92),
+    dmg: T.dmg, xp: T.xp, score: T.score,
+    flash: 0, atkCd: rand(0.6, 0), wob: rand(TAU),
+    vx: 0, vy: 0, phase: rand(TAU), hitBack: 0, dead: false,
+    boss: type === 'boss'
+  };
+  if (z.boss) { G.bossRef = z; showBanner('暴 君', '它比门还高'); Sound.tone(70, 0.7, 'sawtooth', 0.12, -20); }
+  G.zombies.push(z);
+}
+
+/* ---------------- 战斗 ---------------- */
+function shoot(p) {
+  const key = p.weapons[p.wep];
+  const W = WEAPONS[key];
+  if (p.fireCd > 0) return;
+  p.fireCd = 1 / (W.rate * p.stats.rate);
+  p.muzzle = 0.07;
+  p.recoil = W.kick;
+  G.flashLight = Math.max(G.flashLight, 0.55);
+  G.shake = Math.max(G.shake, W.kick * 0.55);
+  Sound.shot(W.snd);
+
+  const extra = W.pellets === 1 ? p.stats.multishot : 0;
+  const n = W.pellets + extra;
+  for (let i = 0; i < n; i++) {
+    const spread = (W.pellets > 1) ? rand(W.spread, -W.spread) : (extra ? (i - extra / 2) * 0.055 + rand(0.012, -0.012) : rand(W.spread, -W.spread));
+    const a = p.aim + spread;
+    const mx = p.x + Math.cos(p.aim) * 16, my = p.y + Math.sin(p.aim) * 16;
+    const crit = Math.random() < p.stats.crit;
+    G.bullets.push({
+      x: mx, y: my, px: mx, py: my,
+      vx: Math.cos(a) * W.speed * rand(1.04, 0.96),
+      vy: Math.sin(a) * W.speed * rand(1.04, 0.96),
+      dmg: W.dmg * p.stats.damage * (crit ? 2 : 1),
+      crit, life: W.life, pierce: p.stats.pierce,
+      size: W.size, color: W.color, hit: []
+    });
+  }
+}
+
+function hurtZombie(z, dmg, crit, ang, knock) {
+  z.hp -= dmg;
+  z.flash = 0.12;
+  z.hitBack = 0.14;
+  const kb = (knock || 120) * (z.boss ? 0.12 : z.type === 'brute' ? 0.35 : 1) / (1 + z.r * 0.02);
+  z.vx += Math.cos(ang) * kb; z.vy += Math.sin(ang) * kb;
+  for (let i = 0; i < (crit ? 8 : 4); i++) {
+    G.particles.push({
+      x: z.x + rand(8, -8), y: z.y + rand(8, -8),
+      vx: Math.cos(ang + rand(0.9, -0.9)) * rand(240, 60) + z.vx * 0.4,
+      vy: Math.sin(ang + rand(0.9, -0.9)) * rand(240, 60) + z.vy * 0.4,
+      life: rand(0.5, 0.2), max: 0.5, size: rand(3.4, 1.4),
+      color: Math.random() > 0.35 ? '#8d1f22' : '#c9323a', grav: 1
+    });
+  }
+  G.floaters.push({ x: z.x + rand(6, -6), y: z.y - z.r - 4, vy: -46, life: 0.75, text: Math.round(dmg), color: crit ? '#ffd166' : '#e8f0e0', size: crit ? 16 : 12 });
+  if (z.hp <= 0 && !z.dead) killZombie(z, ang);
+}
+
+function killZombie(z, ang) {
+  z.dead = true;
+  G.kills++;
+  G.score += z.score;
+  G.combo++; G.comboT = 2.2;
+  Sound.kill();
+  // 地面血渍
+  splatGround(z.x, z.y, z.r * rand(2.4, 1.5), z.type === 'boss' ? 'rgba(120,30,30,0.7)' : 'rgba(95,20,22,0.65)');
+  // 尸体影子
+  if (groundCtx) {
+    groundCtx.globalAlpha = 0.5;
+    groundCtx.fillStyle = '#0a0d09';
+    groundCtx.beginPath(); groundCtx.ellipse(z.x, z.y, z.r * 1.5, z.r * 1.15, rand(TAU), 0, TAU); groundCtx.fill();
+    groundCtx.globalAlpha = 1;
+  }
+  for (let i = 0; i < (z.boss ? 46 : 14); i++) {
+    const a = rand(TAU), s = rand(z.boss ? 420 : 260, 40);
+    G.particles.push({
+      x: z.x, y: z.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      life: rand(0.85, 0.3), max: 0.85, size: rand(4.5, 1.6),
+      color: Math.random() > 0.3 ? '#7c1a1d' : '#a8282c', grav: 1
+    });
+  }
+  // 经验球
+  const orbs = z.boss ? 10 : z.type === 'brute' ? 3 : 1;
+  for (let i = 0; i < orbs; i++) {
+    G.orbs.push({
+      x: z.x + rand(12, -12), y: z.y + rand(12, -12),
+      vx: rand(90, -90), vy: rand(90, -90),
+      v: z.boss ? Math.ceil(z.xp / 10) : z.xp, life: 26, r: 4
+    });
+  }
+  // 掉落
+  const healChance = z.boss ? 1 : z.type === 'brute' ? 0.3 : 0.055;
+  if (Math.random() < healChance) G.pickups.push({ x: z.x, y: z.y, type: 'heal', life: 24, r: 9, t: 0 });
+  if (z.boss) {
+    G.pickups.push({ x: z.x + 26, y: z.y, type: 'heal', life: 40, r: 9, t: 0 });
+    G.bossRef = null;
+    G.shake = 16;
+    showBanner('暴君 已倒下', '地面在震');
+  }
+  G.shake = Math.max(G.shake, z.boss ? 18 : 3);
+}
+
+function damagePlayer(dmg, fromX, fromY) {
+  const p = G.player;
+  if (p.inv > 0 || G.state !== 'playing') return;
+  p.hp -= dmg;
+  p.inv = 0.6;
+  p.flash = 0.25;
+  G.hitFlash = 0.35;
+  G.shake = Math.max(G.shake, 8);
+  Sound.hurt();
+  const a = angTo(fromX, fromY, p.x, p.y);
+  for (let i = 0; i < 10; i++) {
+    G.particles.push({
+      x: p.x, y: p.y, vx: Math.cos(a + rand(0.8, -0.8)) * rand(220, 60), vy: Math.sin(a + rand(0.8, -0.8)) * rand(220, 60),
+      life: rand(0.5, 0.2), max: 0.5, size: rand(3, 1), color: '#b8303a', grav: 1
+    });
+  }
+  showHurt();
+  G.floaters.push({ x: p.x, y: p.y - 24, vy: -50, life: 0.8, text: '-' + Math.round(dmg), color: '#ff6b6b', size: 15 });
+  if (p.hp <= 0) { p.hp = 0; gameOver(); }
+}
+
+/* ---------------- 更新：玩家 ---------------- */
+function updatePlayer(dt) {
+  const p = G.player;
+  const ax = Input.axis();
+  // 瞄准
+  if (Input.touch.aim) {
+    const t = Input.touch.aim;
+    p.aim = Math.atan2(t.y - t.oy, t.x - t.ox);
+  } else {
+    const wx = G.camera.x + Input.mouse.x, wy = G.camera.y + Input.mouse.y;
+    p.aim = angTo(p.x, p.y, wx, wy);
+  }
+  // 冲刺
+  if (p.dashCd > 0) p.dashCd -= dt;
+  if ((Input.pressed['shift'] || Input.pressed[' ']) && p.dashCd <= 0) {
+    const dir = (ax.x || ax.y) ? ax : { x: Math.cos(p.aim), y: Math.sin(p.aim) };
+    const m = Math.hypot(dir.x, dir.y) || 1;
+    p.dashDx = dir.x / m; p.dashDy = dir.y / m;
+    p.dashT = 0.17; p.dashCd = p.stats.dashCd; p.inv = Math.max(p.inv, 0.34);
+    Sound.tone(520, 0.12, 'sine', 0.06, 260);
+    for (let i = 0; i < 6; i++) G.particles.push({ x: p.x, y: p.y, vx: rand(60, -60), vy: rand(60, -60), life: 0.3, max: 0.3, size: 2.4, color: '#9fe8d8', grav: 0 });
+  }
+  // 移动
+  let spd = 205 * p.stats.speedMul;
+  if (p.dashT > 0) {
+    p.dashT -= dt;
+    p.x += p.dashDx * spd * 3.4 * dt;
+    p.y += p.dashDy * spd * 3.4 * dt;
+    if (Math.random() < 0.6) G.particles.push({ x: p.x, y: p.y, vx: rand(30, -30), vy: rand(30, -30), life: 0.35, max: 0.35, size: 3, color: '#7fd8c8', grav: 0 });
+  } else {
+    p.x += ax.x * spd * dt;
+    p.y += ax.y * spd * dt;
+    p.walk += Math.hypot(ax.x, ax.y) * dt * 11;
+  }
+  p.x = clamp(p.x, 22, WORLD_W - 22);
+  p.y = clamp(p.y, 22, WORLD_H - 22);
+
+  // 射击
+  if (p.fireCd > 0) p.fireCd -= dt;
+  if (Input.mouse.down) shoot(p);
+  if (p.muzzle > 0) p.muzzle -= dt;
+  if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 40);
+  if (p.inv > 0) p.inv -= dt;
+  if (p.flash > 0) p.flash -= dt;
+  // 回复
+  if (p.stats.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
+
+  // 换枪
+  if (Input.pressed['1']) switchWeapon(0);
+  if (Input.pressed['2']) switchWeapon(1);
+  if (Input.pressed['3']) switchWeapon(2);
+  if (Input.pressed['4']) switchWeapon(3);
+}
+
+function switchWeapon(i) {
+  const p = G.player;
+  if (i < p.weapons.length && p.wep !== i) {
+    p.wep = i; p.fireCd = 0.18;
+    Sound.tone(660, 0.05, 'square', 0.05);
+    updateHUDGun();
+  }
+}
+
+/* ---------------- 更新：尸群 ---------------- */
+function updateZombies(dt) {
+  const p = G.player;
+  const zs = G.zombies;
+  for (let i = zs.length - 1; i >= 0; i--) {
+    const z = zs[i];
+    if (z.dead) { zs.splice(i, 1); continue; }
+    if (z.flash > 0) z.flash -= dt;
+    if (z.hitBack > 0) z.hitBack -= dt;
+    z.phase += dt * (z.type === 'runner' ? 9 : 4);
+    z.wob += dt * 2;
+
+    const dx = p.x - z.x, dy = p.y - z.y;
+    const d = Math.hypot(dx, dy) || 1;
+    let targetSpd = z.spd;
+
+    if (z.type === 'spitter') {
+      if (d < 300) targetSpd = -z.spd * 0.55;
+      if (d > 520) targetSpd = z.spd;
+      z.atkCd -= dt;
+      if (d < 400 && z.atkCd <= 0) {
+        z.atkCd = rand(3.4, 2.2);
+        const a = angTo(z.x, z.y, p.x, p.y) + rand(0.06, -0.06);
+        G.ebullets.push({ x: z.x, y: z.y, vx: Math.cos(a) * 250, vy: Math.sin(a) * 250, life: 3.2, dmg: 8 + G.wave, r: 5 });
+        Sound.tone(240, 0.14, 'sawtooth', 0.05, 120);
+      }
+    }
+    if (z.boss) {
+      z.atkCd -= dt;
+      if (z.atkCd <= 0) {
+        z.atkCd = 6;
+        for (let k = 0; k < 2; k++) {
+          const a = rand(TAU);
+          G.zombies.push({ type: 'walker', x: z.x + Math.cos(a) * 50, y: z.y + Math.sin(a) * 50, r: 13, hp: 40, maxHp: 40, spd: 62, dmg: 9, xp: 1, score: 10, flash: 0, atkCd: 1, wob: 0, vx: 0, vy: 0, phase: 0, hitBack: 0, dead: false });
+        }
+        Sound.tone(90, 0.3, 'sawtooth', 0.09, -30);
+      }
+    }
+
+    // 移动 + 抖动
+    const wob = Math.sin(z.wob * 3.1) * (z.type === 'runner' ? 0.35 : 0.16);
+    const a = Math.atan2(dy, dx) + wob;
+    z.vx += Math.cos(a) * targetSpd * dt * 7;
+    z.vy += Math.sin(a) * targetSpd * dt * 7;
+    const drag = Math.pow(0.0016, dt);
+    z.vx *= drag; z.vy *= drag;
+    z.x += z.vx * dt; z.y += z.vy * dt;
+
+    // 相互推挤
+    for (let j = i - 1; j >= 0; j--) {
+      const o = zs[j];
+      if (!o || o.dead) continue;
+      const ddx = o.x - z.x, ddy = o.y - z.y;
+      const minD = z.r + o.r;
+      const dd = ddx * ddx + ddy * ddy;
+      if (dd < minD * minD && dd > 0.01) {
+        const dl = Math.sqrt(dd), push = (minD - dl) * 0.5;
+        const nx = ddx / dl, ny = ddy / dl;
+        z.x -= nx * push; z.y -= ny * push;
+        o.x += nx * push; o.y += ny * push;
+      }
+    }
+    z.x = clamp(z.x, 16, WORLD_W - 16);
+    z.y = clamp(z.y, 16, WORLD_H - 16);
+
+    // 攻击玩家
+    if (d < z.r + p.r + 4) {
+      z.atkCd -= dt;
+      if (z.atkCd <= 0 && z.type !== 'spitter') {
+        z.atkCd = z.type === 'runner' ? 0.7 : 1.0;
+        damagePlayer(z.dmg + Math.floor(G.wave * 0.4), z.x, z.y);
+        z.vx -= (dx / d) * 90; z.vy -= (dy / d) * 90;
+      }
+    }
+  }
+}
+
+/* ---------------- 更新：子弹 ---------------- */
+function updateBullets(dt) {
+  const zs = G.zombies;
+  for (let i = G.bullets.length - 1; i >= 0; i--) {
+    const b = G.bullets[i];
+    b.px = b.x; b.py = b.y;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.life -= dt;
+    if (b.life <= 0 || b.x < 0 || b.y < 0 || b.x > WORLD_W || b.y > WORLD_H) { G.bullets.splice(i, 1); continue; }
+    let removed = false;
+    for (let j = 0; j < zs.length; j++) {
+      const z = zs[j];
+      if (z.dead || b.hit.indexOf(z) >= 0) continue;
+      if (dist2(b.x, b.y, z.x, z.y) < (z.r + b.size + 2) * (z.r + b.size + 2)) {
+        b.hit.push(z);
+        hurtZombie(z, b.dmg, b.crit, Math.atan2(b.vy, b.vx), 130 * G.player.stats.knock);
+        Sound.hit();
+        if (b.pierce > 0) { b.pierce--; } else { G.bullets.splice(i, 1); removed = true; break; }
+      }
+    }
+    if (removed) continue;
+  }
+  // 敌方子弹
+  const p = G.player;
+  for (let i = G.ebullets.length - 1; i >= 0; i--) {
+    const b = G.ebullets[i];
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.life <= 0) { G.ebullets.splice(i, 1); continue; }
+    if (dist2(b.x, b.y, p.x, p.y) < (p.r + b.r) * (p.r + b.r)) {
+      damagePlayer(b.dmg, b.x, b.y);
+      G.ebullets.splice(i, 1);
+      continue;
+    }
+  }
+}
+
+/* ---------------- 更新：经验 / 掉落 / 粒子 / 飘字 ---------------- */
+function updateOrbs(dt) {
+  const p = G.player;
+  const mag = p.stats.magnet;
+  for (let i = G.orbs.length - 1; i >= 0; i--) {
+    const o = G.orbs[i];
+    o.life -= dt;
+    if (o.life <= 0) { G.orbs.splice(i, 1); continue; }
+    o.vx *= Math.pow(0.002, dt); o.vy *= Math.pow(0.002, dt);
+    o.x += o.vx * dt; o.y += o.vy * dt;
+    const d = dist(o.x, o.y, p.x, p.y);
+    if (d < mag) {
+      const a = angTo(o.x, o.y, p.x, p.y);
+      const s = lerp(120, 620, 1 - clamp(d / mag, 0, 1));
+      o.x += Math.cos(a) * s * dt; o.y += Math.sin(a) * s * dt;
+    }
+    if (d < p.r + 8) {
+      G.orbs.splice(i, 1);
+      addXP(o.v);
+      Sound.pickup();
+    }
+  }
+}
+function updatePickups(dt) {
+  const p = G.player;
+  for (let i = G.pickups.length - 1; i >= 0; i--) {
+    const k = G.pickups[i];
+    k.life -= dt; k.t += dt;
+    if (k.life <= 0) { G.pickups.splice(i, 1); continue; }
+    if (dist2(k.x, k.y, p.x, p.y) < (p.r + k.r + 6) * (p.r + k.r + 6)) {
+      G.pickups.splice(i, 1);
+      const heal = 25;
+      p.hp = Math.min(p.maxHp, p.hp + heal);
+      Sound.pickup();
+      G.floaters.push({ x: p.x, y: p.y - 26, vy: -46, life: 0.9, text: '+' + heal + ' HP', color: '#7cf0a0', size: 13 });
+      toast('医疗包 +25');
+    }
+  }
+}
+function updateParticles(dt) {
+  for (let i = G.particles.length - 1; i >= 0; i--) {
+    const q = G.particles[i];
+    q.life -= dt;
+    if (q.life <= 0) { G.particles.splice(i, 1); continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    q.vx *= Math.pow(0.08, dt); q.vy *= Math.pow(0.08, dt);
+    if (q.grav) q.vy += 90 * dt;
+  }
+  for (let i = G.floaters.length - 1; i >= 0; i--) {
+    const f = G.floaters[i];
+    f.life -= dt; f.y += f.vy * dt; f.vy *= 0.94;
+    if (f.life <= 0) G.floaters.splice(i, 1);
+  }
+}
+
+/* ---------------- 经验 / 升级 ---------------- */
+function xpNeed(level) { return DEV ? 2 : Logic.xpNeed(level); }
+function addXP(v) {
+  const r = Logic.applyXP({ level: G.level, xp: G.xp, xpNext: G.xpNext }, v, xpNeed);
+  G.level = r.level; G.xp = r.xp; G.xpNext = r.xpNext;
+  if (r.gained > 0) G.pendingLevels += r.gained;
+  if (G.pendingLevels > 0 && G.state === 'playing') openLevelUp();
+  updateHUDXP();
+}
+
+/* ---------------- 相机 ---------------- */
+function updateCamera(dt) {
+  const p = G.player;
+  const tx = clamp(p.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
+  const ty = clamp(p.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+  const k = 1 - Math.pow(0.0001, dt);
+  G.camera.x = lerp(G.camera.x, tx, k);
+  G.camera.y = lerp(G.camera.y, ty, k);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 40);
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderGame() {
+  beginView();
+  const p = G.player;
+  const sh = G.shake;
+  const sx = sh ? rand(sh, -sh) * 0.8 : 0;
+  const sy = sh ? rand(sh, -sh) * 0.8 : 0;
+
+  ctx.save();
+  ctx.translate(-G.camera.x + sx, -G.camera.y + sy);
+
+  // 地面
+  if (groundCanvas) {
+    ctx.drawImage(groundCanvas, 0, 0);
+  }
+
+  // 经验球
+  for (const o of G.orbs) {
+    const pulse = 0.7 + Math.sin(G.time * 8 + o.x) * 0.3;
+    glowCircle(o.x, o.y, 14, 'rgba(184,240,74,0.75)', 0.5 * pulse);
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(G.time * 2);
+    ctx.fillStyle = '#d6ff7a';
+    ctx.beginPath(); ctx.moveTo(0, -4.6); ctx.lineTo(3.4, 0); ctx.lineTo(0, 4.6); ctx.lineTo(-3.4, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // 医疗包
+  for (const k of G.pickups) {
+    const pulse = 0.6 + Math.sin(G.time * 5 + k.x) * 0.4;
+    if (k.life < 4 && Math.floor(G.time * 8) % 2 === 0) continue;
+    glowCircle(k.x, k.y, 22, 'rgba(255,80,90,0.7)', 0.35 * pulse);
+    ctx.save(); ctx.translate(k.x, k.y);
+    ctx.fillStyle = '#f2f6ec'; rr(-8, -6, 16, 12, 2); ctx.fill();
+    ctx.fillStyle = '#d33b45'; ctx.fillRect(-1.8, -4, 3.6, 8); ctx.fillRect(-5, -1.4, 10, 3.2);
+    ctx.restore();
+  }
+
+  // 僵尸（按 y 排序）
+  const sorted = G.zombies.slice().sort((a, b) => a.y - b.y);
+  for (const z of sorted) drawZombie(z);
+
+  drawPlayer(p);
+
+  // 子弹
+  for (const b of G.bullets) {
+    ctx.strokeStyle = b.color; ctx.lineWidth = b.size; ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(b.px, b.py); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.globalAlpha = 1;
+    glowCircle(b.x, b.y, 12, b.color, 0.4);
+  }
+  for (const b of G.ebullets) {
+    glowCircle(b.x, b.y, 18, 'rgba(150,255,130,0.8)', 0.5);
+    circle(b.x, b.y, b.r, '#b6ff9a', '#4b8f3a');
+  }
+
+  // 粒子
+  for (const q of G.particles) {
+    const a = clamp(q.life / q.max, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = q.color;
+    ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // 飘字
+  for (const f of G.floaters) {
+    const a = clamp(f.life / 0.75, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.font = '700 ' + f.size + 'px ui-monospace,Consolas,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillText(f.text, f.x + 1, f.y + 1);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  // 灯光（视口坐标）
+  drawLighting(p.x - G.camera.x + sx, p.y - G.camera.y + sy, p.aim);
+
+  // 暗角
+  const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.35, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+  // Boss 血条
+  if (G.bossRef && !G.bossRef.dead) drawBossBar(G.bossRef);
+
+  // 准星
+  if (!Input.touch.aim) drawCrosshair(Input.mouse.x, Input.mouse.y);
+
+  // 受伤红屏
+  if (G.hitFlash > 0) {
+    ctx.fillStyle = 'rgba(180,20,26,' + (G.hitFlash * 0.5) + ')';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+}
+
+function drawCrosshair(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = 'rgba(196,246,92,0.8)';
+  ctx.lineWidth = 1.4;
+  const g = 5, l = 7;
+  ctx.beginPath();
+  ctx.moveTo(-g - l, 0); ctx.lineTo(-g, 0);
+  ctx.moveTo(g, 0); ctx.lineTo(g + l, 0);
+  ctx.moveTo(0, -g - l); ctx.lineTo(0, -g);
+  ctx.moveTo(0, g); ctx.lineTo(0, g + l);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(196,246,92,0.9)';
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+
+function drawBossBar(z) {
+  const w = 380, x = (VIEW_W - w) / 2, y = 74;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; rr(x - 2, y - 2, w + 4, 14, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(90,20,22,0.9)'; rr(x, y, w, 10, 2); ctx.fill();
+  const pct = clamp(z.hp / z.maxHp, 0, 1);
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#8c1d20'); g.addColorStop(0.5, '#e5484d'); g.addColorStop(1, '#ff8a6e');
+  ctx.fillStyle = g; rr(x, y, w * pct, 10, 2); ctx.fill();
+  ctx.font = '10px ui-monospace,Consolas,monospace';
+  ctx.fillStyle = 'rgba(255,220,200,0.85)'; ctx.textAlign = 'center';
+  ctx.fillText('暴 君 · ' + Math.ceil(z.hp), VIEW_W / 2, y + 9);
+}
+
+function drawZombie(z) {
+  const T = ZTYPE[z.type];
+  // 远处微光，避免完全看不见
+  glowCircle(z.x, z.y, z.r * 2.2, z.boss ? 'rgba(180,70,70,0.26)' : 'rgba(120,170,90,0.14)', 0.45);
+  shadowEllipse(z.x, z.y + z.r * 0.55, z.r * 0.95, z.r * 0.45, 0.32);
+
+  const ang = angTo(z.x, z.y, G.player.x, G.player.y);
+  const sway = Math.sin(z.phase) * (z.type === 'runner' ? 3.2 : 1.8);
+
+  // 手臂
+  const px = Math.cos(ang + Math.PI / 2), py = Math.sin(ang + Math.PI / 2);
+  circle(z.x + Math.cos(ang) * z.r * 0.72 + px * z.r * 0.78, z.y + Math.sin(ang) * z.r * 0.72 + py * z.r * 0.78 + sway, z.r * 0.29, T.col2);
+  circle(z.x + Math.cos(ang) * z.r * 0.72 - px * z.r * 0.78, z.y + Math.sin(ang) * z.r * 0.72 - py * z.r * 0.78 - sway, z.r * 0.29, T.col2);
+
+  // 身体
+  const bodyG = ctx.createRadialGradient(z.x - z.r * 0.3, z.y - z.r * 0.35, z.r * 0.2, z.x, z.y, z.r * 1.2);
+  bodyG.addColorStop(0, T.col); bodyG.addColorStop(1, T.col2);
+  circle(z.x, z.y, z.r, bodyG);
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.stroke();
+
+  // 头
+  const hx = z.x + Math.cos(ang) * z.r * 0.34, hy = z.y + Math.sin(ang) * z.r * 0.34;
+  circle(hx, hy, z.r * 0.44, T.type === 'boss' ? '#7e3c3c' : '#8a9c76', 'rgba(0,0,0,0.55)', 1.2);
+  // 眼睛
+  const ex = Math.cos(ang), ey = Math.sin(ang);
+  circle(hx + ex * z.r * 0.18 + px * z.r * 0.14, hy + ey * z.r * 0.18 + py * z.r * 0.14, z.r * 0.075, z.boss ? '#ff5a4a' : '#ffd34d');
+  circle(hx + ex * z.r * 0.18 - px * z.r * 0.14, hy + ey * z.r * 0.18 - py * z.r * 0.14, z.r * 0.075, z.boss ? '#ff5a4a' : '#ffd34d');
+
+  if (z.type === 'brute' || z.type === 'boss') {
+    // 血条
+    const w = z.r * 2.2, hp = clamp(z.hp / z.maxHp, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(z.x - w / 2, z.y - z.r - 12, w, 4);
+    ctx.fillStyle = z.boss ? '#ff7a6e' : '#e5484d'; ctx.fillRect(z.x - w / 2, z.y - z.r - 12, w * hp, 4);
+  }
+  // 受击白闪
+  if (z.flash > 0) {
+    ctx.globalAlpha = clamp(z.flash / 0.12, 0, 1) * 0.65;
+    circle(z.x, z.y, z.r + 1, '#fff8e6');
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------------- 玩家：俯视小人 + 头灯 ---------------- */
+function drawPlayer(p) {
+  const a = p.aim;
+  const bob = Math.sin(p.walk) * 1.1;
+
+  shadowEllipse(p.x, p.y + 9, 13, 5.5, 0.42);
+
+  // 身体（随瞄准方向旋转）
+  ctx.save();
+  ctx.translate(p.x, p.y + bob);
+  ctx.rotate(a);
+
+  // 背包
+  ctx.fillStyle = '#3a3120';
+  rr(-13, -7, 9, 14, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+
+  // 躯干
+  const bg = ctx.createRadialGradient(-3, -4, 2, 0, 0, 15);
+  bg.addColorStop(0, '#76865a'); bg.addColorStop(1, '#2f3a26');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.ellipse(0, 0, 11.5, 9.5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+  // 反光背心条
+  ctx.fillStyle = 'rgba(255,186,68,0.55)';
+  ctx.fillRect(-6.5, -8, 2.6, 16);
+  ctx.fillRect(1.5, -8, 2.6, 16);
+
+  // 肩
+  circle(-1, -9.5, 3.8, '#5a6746', 'rgba(0,0,0,0.35)', 1);
+  circle(-1, 9.5, 3.8, '#5a6746', 'rgba(0,0,0,0.35)', 1);
+
+  // 手臂
+  ctx.fillStyle = '#c49a76';
+  circle(9, -3.6, 2.7); circle(9, 3.6, 2.7);
+
+  // 枪
+  const rec = -p.recoil;
+  ctx.fillStyle = '#1c221a'; rr(5 + rec, -2.8, 18, 5.6, 2); ctx.fill();
+  ctx.fillStyle = '#3d4632'; rr(5 + rec, -1.5, 13, 3, 1.2); ctx.fill();
+  ctx.fillStyle = '#557a3f'; rr(1 + rec, -3.4, 6, 6.8, 2); ctx.fill();
+
+  // 枪口火焰
+  if (p.muzzle > 0) {
+    ctx.globalAlpha = clamp(p.muzzle / 0.07, 0, 1);
+    const mg = ctx.createRadialGradient(25 + rec, 0, 0, 25 + rec, 0, 22);
+    mg.addColorStop(0, '#fffbe0'); mg.addColorStop(0.35, 'rgba(255,190,90,0.85)'); mg.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(25 + rec, 0, 22, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // 头（偏小，朝瞄准方向）
+  const hx = p.x + Math.cos(a) * 4.2, hy = p.y + Math.sin(a) * 4.2 + bob;
+  circle(hx, hy, 6.2, '#d8b18a', 'rgba(0,0,0,0.5)', 1.2);
+  // 头盔
+  ctx.save();
+  ctx.translate(hx, hy); ctx.rotate(a);
+  ctx.fillStyle = '#44523a';
+  ctx.beginPath(); ctx.arc(0, 0, 6.2, Math.PI * 0.58, Math.PI * 1.42); ctx.fill();
+  ctx.restore();
+  // 头灯珠
+  circle(p.x + Math.cos(a) * 9.6, p.y + Math.sin(a) * 9.6 + bob, 2.1, 'rgba(255,244,206,0.95)');
+  glowCircle(p.x + Math.cos(a) * 9.6, p.y + Math.sin(a) * 9.6 + bob, 16, 'rgba(255,230,170,0.5)', 0.5);
+
+  // 受击闪烁
+  if (p.flash > 0) {
+    ctx.globalAlpha = clamp(p.flash / 0.25, 0, 1) * 0.55;
+    circle(p.x, p.y, p.r + 4, '#ff6b6b');
+    ctx.globalAlpha = 1;
+  }
+  // 冲刺残影
+  if (p.dashT > 0) {
+    ctx.globalAlpha = 0.3;
+    circle(p.x - p.dashDx * 14, p.y - p.dashDy * 14, p.r * 0.9, '#7fd8c8');
+    ctx.globalAlpha = 1;
+  }
+  // 无敌帧提示
+  if (p.inv > 0.1 && Math.floor(G.time * 20) % 2 === 0) {
+    ctx.strokeStyle = 'rgba(120,220,255,0.5)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 5, 0, TAU); ctx.stroke();
+  }
+}
+
+
+/* ============================================================
+   死区值班 DEAD SECTOR — 界面：HUD / 菜单 / 升级 / 结算 / 主循环
+   ============================================================ */
+const $id = (id) => document.getElementById(id);
+
+const ICONS = {
+  bullet: '<path d="M3 12h10M11 8l5 4-5 4"/>',
+  rate:   '<circle cx="10" cy="10" r="6.4"/><path d="M10 6.4V10l2.6 1.6"/>',
+  hp:     '<path d="M10 3.2 16 6v5.1c0 3.2-2.6 5-6 5.9-3.4-.9-6-2.7-6-5.9V6z"/><path d="M10 7.6v4.8M7.6 10h4.8"/>',
+  speed:  '<path d="M4 14h6l2-7h4"/><path d="M11 17h4"/>',
+  crit:   '<circle cx="10" cy="10" r="5.4"/><path d="M10 2.4v3M10 14.6v3M2.4 10h3M14.6 10h3"/>',
+  pierce: '<path d="M3 12h8a3 3 0 0 0 0-6H8"/><path d="M11 12a3 3 0 0 1 0 6H8"/>',
+  regen:  '<circle cx="10" cy="10" r="6.4"/><path d="M10 7v6M7 10h6"/>',
+  magnet: '<path d="M6 4v7a4 4 0 0 0 8 0V4"/><path d="M6 4h3M11 4h3"/>',
+  knock:  '<path d="M4 10h9"/><path d="M13 6l4 4-4 4"/><path d="M4 15h5"/>',
+  multi:  '<path d="M4 6h9M4 10h9M4 14h9"/><path d="M13 4l4 2-4 2M13 12l4 2-4 2"/>',
+  dash:   '<path d="M5 5l6 5-6 5"/><path d="M11 5l6 5-6 5"/>',
+  gun:    '<path d="M3 11h8l2-4h4v4l-3 1v4h-2v-3H8v3H6v-3H3z"/>'
+};
+
+/* ---------------- HUD ---------------- */
+const hudCache = {};
+function setTxt(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; const e = $id(id); if (e) e.textContent = v; } }
+function setHTML(id, v) { if (hudCache['h' + id] !== v) { hudCache['h' + id] = v; const e = $id(id); if (e) e.innerHTML = v; } }
+function setW(id, v) { if (hudCache['w' + id] !== v) { hudCache['w' + id] = v; const e = $id(id); if (e) e.style.width = v + '%'; } }
+
+function updateHUD() {
+  const p = G.player;
+  if (!p) return;
+  setTxt('hp-txt', Math.ceil(p.hp) + ' / ' + Math.round(p.maxHp));
+  setW('hp-fill', clamp(p.hp / p.maxHp, 0, 1) * 100);
+  setTxt('stat-time', fmtTime(G.runTime));
+  setTxt('stat-kills', G.kills);
+  setTxt('stat-score', G.score);
+  setTxt('lv-num', G.level);
+  setTxt('xp-txt', Math.floor(G.xp) + ' / ' + G.xpNext + ' XP');
+  setW('xp-fill', clamp(G.xp / G.xpNext, 0, 1) * 100);
+  const maxCd = p.stats.dashCd;
+  setW('dash-fill', clamp((maxCd - Math.max(0, p.dashCd)) / maxCd, 0, 1) * 100);
+  $id('dash-fill').style.background = p.dashCd > 0 ? 'rgba(78,224,200,0.45)' : 'var(--teal)';
+}
+
+function updateHUDWave() {
+  const n = G.wave;
+  setTxt('wave-kicker', '第 ' + n + ' 波');
+  setTxt('wave-name', WAVE_NAMES[(n - 1) % 10]);
+  const left = G.spawnQueue.length + G.zombies.length;
+  setTxt('wave-sub', left > 0 ? '感染者：' + left : '清理完毕');
+  setW('wave-prog', G.waveTotal ? ((G.waveTotal - left) / G.waveTotal) * 100 : 0);
+}
+
+function updateHUDGun() {
+  const p = G.player;
+  const key = p.weapons[p.wep];
+  const W = WEAPONS[key];
+  setTxt('gun-name', W.name);
+  setHTML('gun-icon', '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" style="color:#cfe0b8">' + ICONS.gun + '</svg>');
+  setHTML('gun-keys', p.weapons.map((w, i) => '<span class="gk' + (i === p.wep ? ' on' : '') + '">' + (i + 1) + '</span>').join(''));
+}
+
+function updateHUDXP() { if (G.player) { setTxt('lv-num', G.level); setTxt('xp-txt', Math.floor(G.xp) + ' / ' + G.xpNext + ' XP'); setW('xp-fill', clamp(G.xp / G.xpNext, 0, 1) * 100); } }
+
+/* ---------------- 提示 ---------------- */
+let bannerTimer = null;
+function showBanner(a, b, red) {
+  const b1 = $id('banner').querySelector('.b1'), b2 = $id('banner').querySelector('.b2');
+  b1.textContent = a; b2.textContent = b || '';
+  $id('banner').classList.toggle('red', !!red);
+  $id('banner').classList.add('on');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => $id('banner').classList.remove('on'), 2600);
+}
+let toastTimer = null;
+function toast(msg, dim) {
+  const box = $id('toasts');
+  const d = document.createElement('div');
+  d.className = 'toast' + (dim ? ' dim' : '');
+  d.textContent = msg;
+  box.appendChild(d);
+  setTimeout(() => { d.style.transition = 'opacity .3s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 320); }, 1800);
+}
+function showHurt() {
+  const h = $id('hurt');
+  h.classList.add('on');
+  clearTimeout(h._t);
+  h._t = setTimeout(() => h.classList.remove('on'), 130);
+}
+
+/* ---------------- 屏幕切换 ---------------- */
+function screen(id) {
+  ['menu', 'pause', 'levelup', 'gameover', 'victory', 'howto'].forEach((s) => {
+    const e = $id(s); if (!e) return;
+    e.classList.toggle('on', s === id);
+  });
+}
+
+/* ---------------- 开始 / 结束 ---------------- */
+function resetRun() {
+  G.zombies = []; G.bullets = []; G.ebullets = []; G.particles = [];
+  G.orbs = []; G.pickups = []; G.floaters = [];
+  G.time = 0; G.runTime = 0; G.wave = 0; G.waveActive = false; G.betweenTimer = 0;
+  G.spawnQueue = []; G.spawnTimer = 0; G.waveTotal = 0; G.waveSpawned = 0;
+  G.kills = 0; G.score = 0; G.combo = 0; G.comboT = 0;
+  G.shake = 0; G.flashLight = 0; G.hitFlash = 0;
+  G.level = 1; G.xp = 0; G.xpNext = xpNeed(1); G.pendingLevels = 0;
+  G.bossRef = null; G.endless = false; G.camera = { x: clamp(WORLD_W / 2 - VIEW_W / 2, 0, WORLD_W - VIEW_W), y: clamp(WORLD_H / 2 - VIEW_H / 2, 0, WORLD_H - VIEW_H) };
+  G.player = newPlayer();
+  G.player.x = WORLD_W / 2; G.player.y = WORLD_H / 2;
+  G.player.aim = -Math.PI / 2;
+  for (const k in hudCache) delete hudCache[k];
+}
+
+function startGame() {
+  Sound.init();
+  Save.load();
+  resizeCanvas();
+  bakeGround();
+  resetRun();
+  G.state = 'playing';
+  Input.reset();
+  screen(null);
+  $id('hud').classList.remove('hide');
+  updateHUDWave(); updateHUDGun(); updateHUD();
+  startWave(1);
+  toast('WASD 移动 · 鼠标瞄准 · 按住左键射击', true);
+  setTimeout(() => toast('Shift 冲刺可以穿过尸群', true), 3400);
+}
+
+function pauseGame() {
+  if (G.state !== 'playing') return;
+  G.state = 'paused';
+  $id('pause-left').textContent = G.zombies.length;
+  $id('p-wave').textContent = G.wave;
+  $id('p-kills').textContent = G.kills;
+  $id('p-score').textContent = G.score;
+  $id('p-time').textContent = fmtTime(G.runTime);
+  screen('pause');
+  $id('frame').classList.add('paused');
+  Input.mouse.down = false;
+}
+
+function resumeGame() {
+  if (G.state !== 'paused') return;
+  G.state = 'playing';
+  screen(null);
+  $id('frame').classList.remove('paused');
+  Input.reset();
+}
+
+function gameOver() {
+  if (G.state === 'over') return;
+  G.state = 'over';
+  Sound.over();
+  Save.submit({ wave: G.wave, score: G.score, kills: G.kills });
+  $id('go-wave-n').textContent = G.wave;
+  $id('go-kills').textContent = G.kills;
+  $id('go-score').textContent = G.score;
+  $id('go-time').textContent = fmtTime(G.runTime);
+  $id('go-wave').textContent = '倒在第 ' + G.wave + ' 波 · ' + WAVE_NAMES[(G.wave - 1) % 10].replace(/\s/g, '');
+  const v = G.wave >= 9 ? '离直升机只差最后一口气。' : G.wave >= 6 ? '你守住了大半夜，但灯还是灭了。' : G.wave >= 3 ? '第一晚，你学到了什么叫“背后”。' : '值班日志第一页就写完了。';
+  $id('go-verdict').textContent = v;
+  $id('go-best').textContent = '最高记录 · 第 ' + Save.d.bestWave + ' 波 · ' + Save.d.bestScore + ' 分';
+  screen('gameover');
+  $id('hud').classList.add('hide');
+}
+
+function winGame() {
+  G.state = 'victory';
+  Sound.win();
+  Save.submit({ wave: 10, score: G.score, kills: G.kills });
+  $id('vc-time').textContent = fmtTime(G.runTime);
+  $id('vc-wave').textContent = 10;
+  $id('vc-kills').textContent = G.kills;
+  $id('vc-score').textContent = G.score;
+  $id('vc-lv').textContent = G.level;
+  screen('victory');
+  $id('hud').classList.add('hide');
+}
+
+function continueEndless() {
+  G.endless = true;
+  G.state = 'playing';
+  screen(null);
+  $id('hud').classList.remove('hide');
+  Input.reset();
+  startWave(11);
+  showBanner('无尽模式', '救援直升机走了 · 你选择留下');
+}
+
+function backToMenu() {
+  G.state = 'menu';
+  screen('menu');
+  $id('hud').classList.add('hide');
+  $id('frame').classList.remove('paused');
+  refreshMenu();
+}
+
+/* ---------------- 升级三选一 ---------------- */
+let currentCards = [];
+function availableCards() {
+  const p = G.player;
+  const out = [];
+  for (const u of UPGRADES) {
+    if ((p.up[u.id] || 0) < (u.max || 99)) out.push({ kind: 'up', def: u, w: u.w });
+  }
+  for (const wid of WEAPON_ORDER) {
+    if (wid !== 'pistol' && p.weapons.indexOf(wid) < 0) out.push({ kind: 'weapon', id: wid, def: WEAPON_CARDS[wid], w: WEAPON_CARDS[wid].w });
+  }
+  return out;
+}
+function rollCards(n = 3) {
+  const pool = availableCards().slice();
+  const res = [];
+  while (res.length < n && pool.length) {
+    let total = pool.reduce((a, b) => a + b.w, 0);
+    let r = Math.random() * total, idx = 0;
+    for (let i = 0; i < pool.length; i++) { r -= pool[i].w; if (r <= 0) { idx = i; break; } }
+    res.push(pool.splice(idx, 1)[0]);
+  }
+  return res;
+}
+function openLevelUp() {
+  if (G.state !== 'playing') return;
+  G.state = 'levelup';
+  Input.mouse.down = false;
+  $id('up-lv').textContent = 'LV ' + G.level;
+  const cards = rollCards(3);
+  currentCards = cards;
+  const host = $id('up-cards');
+  host.innerHTML = cards.map((c, i) => {
+    const cls = c.kind === 'weapon' ? 'weapon' : (c.def.rare ? 'rare' : '');
+    return '<button class="card ' + cls + '" data-key="' + (i + 1) + '" data-i="' + i + '">' +
+      '<div class="ico"><svg viewBox="0 0 20 20" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[c.def.icon] || ICONS.bullet) + '</svg></div>' +
+      '<div class="tag">' + c.def.tag + '</div>' +
+      '<h3>' + c.def.name + '</h3>' +
+      '<p>' + c.def.desc + '</p>' +
+      '</button>';
+  }).join('');
+  host.querySelectorAll('.card').forEach((b) => b.addEventListener('click', () => pickCard(+b.dataset.i)));
+  screen('levelup');
+  Sound.levelup();
+}
+function pickCard(i) {
+  if (G.state !== 'levelup') return;
+  const c = currentCards[i];
+  if (!c) return;
+  const p = G.player;
+  if (c.kind === 'weapon') {
+    p.weapons.push(c.id);
+    p.weapons.sort((a, b) => WEAPON_ORDER.indexOf(a) - WEAPON_ORDER.indexOf(b));
+    p.wep = p.weapons.indexOf(c.id);
+    p.fireCd = 0.2;
+    updateHUDGun();
+    toast('获 得 · ' + WEAPONS[c.id].name);
+  } else {
+    c.def.apply(p);
+    p.up[c.def.id] = (p.up[c.def.id] || 0) + 1;
+    toast(c.def.name + ' · 等级 ' + p.up[c.def.id]);
+  }
+  Sound.tone(880, 0.1, 'triangle', 0.07);
+  G.pendingLevels--;
+  if (G.pendingLevels > 0) { openLevelUp(); }
+  else { G.state = 'playing'; screen(null); Input.reset(); }
+}
+
+/* ---------------- 菜单 ---------------- */
+function refreshMenu() {
+  $id('best-wave').textContent = Save.d.bestWave;
+  $id('best-score').textContent = Save.d.bestScore;
+  $id('best-kills').textContent = Save.d.bestKills;
+}
+function toggleMute() {
+  Save.d.muted = !Save.d.muted;
+  Save.save();
+  $id('mute').textContent = '[M] 声音 ' + (Save.d.muted ? '关' : '开');
+  if (!Save.d.muted) Sound.tone(660, 0.08, 'triangle', 0.06);
+}
+
+/* ---------------- 按键 ---------------- */
+function onKey(k) {
+  if (k === 'm') { toggleMute(); return; }
+  if (DEV && G.state === 'playing') {
+    if (k === 'l') { G.pendingLevels++; openLevelUp(); return; }
+    if (k === 'k') { G.zombies.slice().forEach((z) => { if (!z.dead) killZombie(z, 0); }); return; }
+    if (k === 'v') { winGame(); return; }
+    if (k === 'g') { G.player.hp = G.player.maxHp; return; }
+  }
+  if (G.state === 'menu') {
+    if (k === 'enter') startGame();
+  } else if (G.state === 'playing') {
+    if (k === 'p' || k === 'escape') pauseGame();
+  } else if (G.state === 'paused') {
+    if (k === 'p' || k === 'escape') resumeGame();
+  } else if (G.state === 'over') {
+    if (k === 'r' || k === 'enter') startGame();
+  } else if (G.state === 'victory') {
+    if (k === 'enter') continueEndless();
+  } else if (G.state === 'levelup') {
+    if (k === '1' || k === '2' || k === '3') pickCard(parseInt(k, 10) - 1);
+  }
+}
+
+/* ---------------- 主循环 ---------------- */
+let lastTs = 0, acc = 0;
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+  lastTs = ts;
+
+  if (G.state === 'playing') {
+    updateGame(dt);
+  }
+  if (G.player && (G.state === 'playing' || G.state === 'paused' || G.state === 'levelup')) {
+    renderGame();
+    updateHUD();
+    updateHUDWave();
+  }
+  Input.pressed = {};
+  requestAnimationFrame(loop);
+}
+
+function updateGame(dt) {
+  G.time += dt;
+  G.runTime += dt;
+  if (G.flashLight > 0) G.flashLight = Math.max(0, G.flashLight - dt * 6);
+  if (G.hitFlash > 0) G.hitFlash = Math.max(0, G.hitFlash - dt * 3);
+  if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
+  updatePlayer(dt);
+  updateZombies(dt);
+  updateBullets(dt);
+  updateOrbs(dt);
+  updatePickups(dt);
+  updateParticles(dt);
+  updateWaves(dt);
+  updateCamera(dt);
+  if (G.state === 'playing') updateHUDWave();
+}
+
+/* ---------------- 启动 ---------------- */
+function boot() {
+  Save.load();
+  resizeCanvas();
+  Input.bind();
+  $id('mute').textContent = '[M] 声音 ' + (Save.d.muted ? '关' : '开');
+  refreshMenu();
+  screen('menu');
+
+  $id('btn-start').onclick = () => startGame();
+  $id('btn-howto').onclick = () => screen('howto');
+  $id('btn-howto-back').onclick = () => screen('menu');
+  $id('btn-resume').onclick = () => resumeGame();
+  $id('btn-quit').onclick = () => { G.state = 'playing'; gameOver(); };
+  $id('btn-retry').onclick = () => startGame();
+  $id('btn-menu').onclick = () => backToMenu();
+  $id('btn-endless').onclick = () => continueEndless();
+  $id('btn-vmenu').onclick = () => backToMenu();
+  $id('mute').onclick = () => toggleMute();
+  $id('pause').onclick = (e) => { if (e.target === $id('pause')) resumeGame(); };
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'playing') pauseGame(); });
+
+  requestAnimationFrame(loop);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+</body>
+</html>
