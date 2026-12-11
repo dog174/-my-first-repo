@@ -1,0 +1,7 @@
+# 构建产物：dist 里的单文件是发布用的，但仍然纳入版本库，保证 clone 下来就能玩
+# 临时/编辑器文件不进入仓库
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+node_modules/
