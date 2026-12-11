@@ -82,7 +82,9 @@ zombie-survival/
 └── README.md
 ```
 
-**构建产物**：`../死区值班.html`（工作区根目录，单文件约 76 KB）
+**构建产物**：
+- `dist/死区值班.html` —— 工程包内的规范产物，已纳入版本库，clone 下来就能玩
+- `../死区值班.html` —— 工作区根目录的便捷副本，内容与上面完全一致（同一次构建写出两份，不存在版本漂移）
 
 ---
 
@@ -91,7 +93,9 @@ zombie-survival/
 ```bash
 cd zombie-survival
 node build.mjs
-# built: ...\死区值班.html  76.1 KB
+# built: dist\死区值班.html
+# copy : ..\死区值班.html
+# size : 78.3 KB
 ```
 
 构建只做一件事：把 `style.css` 与四个 JS 依次塞进 `index.html` 的占位符。
