@@ -69,6 +69,8 @@
       const d = (exact[b] - base[b]) - (exact[a] - base[a]);
       return d !== 0 ? d : types.indexOf(a) - types.indexOf(b);
     });
+    // 余数补齐：每类 floor 丢掉的小数部分 < 1，所以 rest 必小于类型数（最多补 3 个），
+    // 循环不会多补；count=0 时 rest=0，直接返回空数组。
     let rest = count - used;
     for (let i = 0; rest > 0; i++, rest--) base[order[i % order.length]]++;
 

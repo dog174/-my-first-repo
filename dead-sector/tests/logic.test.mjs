@@ -134,3 +134,20 @@ test('waveTypes（方案B）：相同种子结果可复现', () => {
   assert.deepEqual(a, b);
   assert.equal(a.length, 20);
 });
+
+test('waveTypes（方案B）：边界数量 count=0 与 count=1', () => {
+  assert.deepEqual(L.waveTypes(10, 0, lcg(1)), []);
+  const one = L.waveTypes(10, 1, lcg(1));
+  assert.equal(one.length, 1);
+  assert.ok(['walker', 'runner', 'spitter', 'brute'].includes(one[0]));
+  // count=1：四类都只有一个配额位，给余数最大的一类（第 10 波 runner 0.38 最大）
+  assert.deepEqual(L.waveTypes(10, 1, lcg(1)), ['runner']);
+});
+
+test('waveTypes（方案B）：奇数配额（n=10, count=11）按最大余数法稳定分配', () => {
+  const arr = L.waveTypes(10, 11, lcg(7));
+  const c = { brute: 0, spitter: 0, runner: 0, walker: 0 };
+  for (const t of arr) c[t]++;
+  // 精确值 1.76 / 2.20 / 4.18 / 2.86：向下取整 9，剩 2 个给余数最大的 walker(.86)、brute(.76)
+  assert.deepEqual(c, { brute: 2, spitter: 2, runner: 4, walker: 3 });
+});
