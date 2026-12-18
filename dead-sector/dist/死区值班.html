@@ -231,7 +231,7 @@ h2.msg.win{color:var(--acid);text-shadow:0 0 26px rgba(184,240,74,.45)}
     <div id="flash"></div>
     <div id="banner"><div class="b1"></div><div class="b2"></div></div>
     <div id="toasts"></div>
-    <div class="mute" id="mute">[M] 声音 开</div>
+    <div class="mute" id="mute" title="只关闭音效，不影响丧尸行动">[M] 音效 开</div>
 
     <!-- ================= 主菜单 ================= -->
     <section id="menu" class="screen on">
@@ -247,7 +247,7 @@ h2.msg.win{color:var(--acid);text-shadow:0 0 26px rgba(184,240,74,.45)}
           <div><kbd>Shift</kbd> / <kbd>空格</kbd> 冲刺</div>
           <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 换枪</div>
           <div><kbd>P</kbd> / <kbd>Esc</kbd> 暂停</div>
-          <div><kbd>M</kbd> 静音</div>
+          <div><kbd>M</kbd> 音效开关（不影响丧尸）</div>
         </div>
         <div class="row">
           <button class="btn primary" id="btn-start">开始值班 <kbd>↵</kbd></button>
@@ -338,8 +338,9 @@ h2.msg.win{color:var(--acid);text-shadow:0 0 26px rgba(184,240,74,.45)}
         <p class="lead">· 头灯只照前方 <b>扇形区域</b>，背后来的东西你看不清，但听得见。<br>
         · <b>绿光</b>是经验，走近自动吸；<b>红十字</b>是医疗包，能回 25 点血。<br>
         · 每升一级从三张卡里选一张，<b>武器卡</b>是橙色边、<b>稀有卡</b>是青色边。<br>
-        · 每 5 波来一个<b>大块头</b>，它一拳能打掉你四分之一血。<br>
-        · 冲刺有 <b>3 秒</b>冷却，冲刺瞬间无敌，用来穿出包围圈。</p>
+        · 每 5 波来一个<b>暴君</b>；<b>大块头</b>从第 4 波开始出现，一拳能打掉你不少血。<br>
+        · 冲刺有 <b>2.4 秒</b>冷却，冲刺瞬间无敌，用来穿出包围圈。<br>
+        · <b>M</b> 只关闭音效，不会让丧尸听不见你——它们靠的是靠近和看见。</p>
         <div class="row"><button class="btn" id="btn-howto-back">返回</button></div>
       </div>
     </section>
@@ -1894,7 +1895,7 @@ function refreshMenu() {
 function toggleMute() {
   Save.d.muted = !Save.d.muted;
   Save.save();
-  $id('mute').textContent = '[M] 声音 ' + (Save.d.muted ? '关' : '开');
+  $id('mute').textContent = '[M] 音效 ' + (Save.d.muted ? '关' : '开');
   if (!Save.d.muted) Sound.tone(660, 0.08, 'triangle', 0.06);
 }
 
@@ -1962,7 +1963,7 @@ function boot() {
   Save.load();
   resizeCanvas();
   Input.bind();
-  $id('mute').textContent = '[M] 声音 ' + (Save.d.muted ? '关' : '开');
+  $id('mute').textContent = '[M] 音效 ' + (Save.d.muted ? '关' : '开');
   refreshMenu();
   screen('menu');
 

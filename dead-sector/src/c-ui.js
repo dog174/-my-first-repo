@@ -272,7 +272,7 @@ function refreshMenu() {
 function toggleMute() {
   Save.d.muted = !Save.d.muted;
   Save.save();
-  $id('mute').textContent = '[M] 声音 ' + (Save.d.muted ? '关' : '开');
+  $id('mute').textContent = '[M] 音效 ' + (Save.d.muted ? '关' : '开');
   if (!Save.d.muted) Sound.tone(660, 0.08, 'triangle', 0.06);
 }
 
@@ -340,7 +340,7 @@ function boot() {
   Save.load();
   resizeCanvas();
   Input.bind();
-  $id('mute').textContent = '[M] 声音 ' + (Save.d.muted ? '关' : '开');
+  $id('mute').textContent = '[M] 音效 ' + (Save.d.muted ? '关' : '开');
   refreshMenu();
   screen('menu');
 

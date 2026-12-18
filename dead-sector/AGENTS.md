@@ -69,6 +69,7 @@ node build.mjs
 - **经验曲线**：`xpNeed(1) = 6`，随等级严格递增；`applyXP` 支持一次跨多级并累计 `gained`。
 - **数值入口**：武器在 `b-world.js` 的 `WEAPONS`，僵尸在 `ZTYPE`，升级在 `UPGRADES`，波次权重/数量在 `logic.js`。
 - **`G` 状态机**：`menu / playing / paused / levelup / over / victory`，UI 切换只在 `c-ui.js` 里进行。
+- **音效开关**：`M` 只控制 WebAudio 与 `Save.d.muted`；僵尸 AI 只按距离追踪，没有听觉/潜行机制。不要把 `M` 改成潜行开关。
 
 ## 6. 代码风格与工作纪律
 
