@@ -90,3 +90,23 @@ test('基础数学工具', () => {
   assert.equal(L.clamp(-1, 0, 3), 0);
   assert.equal(L.lerp(0, 10, 0.5), 5);
 });
+
+/* ---------- A3 方案 A（加权随机）的 waveTypes 契约 ---------- */
+test('waveTypes（方案A）：长度与取值合法', () => {
+  for (let n = 1; n <= 20; n++) {
+    const count = L.waveCount(n);
+    const arr = L.waveTypes(n, count, () => 0.37);
+    assert.equal(arr.length, count);
+    for (const t of arr) assert.ok(['walker', 'runner', 'spitter', 'brute'].includes(t));
+  }
+});
+
+test('waveTypes（方案A）：第一波只有游荡者', () => {
+  const arr = L.waveTypes(1, 6, () => 0.1);
+  assert.deepEqual([...new Set(arr)], ['walker']);
+});
+
+test('waveTypes（方案A）：随机源可注入，边界可复现', () => {
+  assert.deepEqual(L.waveTypes(10, 4, () => 0), ['brute', 'brute', 'brute', 'brute']);
+  assert.deepEqual(L.waveTypes(10, 4, () => 0.999), ['walker', 'walker', 'walker', 'walker']);
+});

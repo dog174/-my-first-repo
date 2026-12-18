@@ -62,9 +62,7 @@ function newPlayer() {
 
 /* ---------------- 波次 ---------------- */
 function buildWave(n) {
-  const q = [];
-  const count = Logic.waveCount(n);
-  for (let i = 0; i < count; i++) q.push(Logic.pickType(Math.random() * 100, n));
+  const q = Logic.waveTypes(n, Logic.waveCount(n), Math.random);
   if (Logic.bossWave(n)) q.push('boss');
   return shuffle(q);
 }

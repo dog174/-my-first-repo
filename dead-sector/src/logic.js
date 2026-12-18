@@ -39,6 +39,20 @@
     return 'walker';
   }
 
+  /**
+   * 方案 A · 加权随机：每一只僵尸独立掷一次 pickType。
+   * @param {number} n 波次
+   * @param {number} count 本波僵尸数（不含首领）
+   * @param {() => number} rng 返回 [0,1) 的随机源，可注入以便复现
+   * @returns {string[]} 类型数组
+   */
+  function waveTypesWeighted(n, count, rng) {
+    const rand = rng || Math.random;
+    const out = [];
+    for (let i = 0; i < count; i++) out.push(pickType(rand() * 100, n));
+    return out;
+  }
+
   /** 每 5 波出现一次首领 */
   function bossWave(n) { return n % 5 === 0; }
 
@@ -72,5 +86,5 @@
     return Object.keys(SAVE_FIELDS).every((k) => typeof o[k] === SAVE_FIELDS[k]);
   }
 
-  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, bossWave, hitDamage, applyXP, saveSchemaOK };
+  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, waveTypes: waveTypesWeighted, bossWave, hitDamage, applyXP, saveSchemaOK };
 });
