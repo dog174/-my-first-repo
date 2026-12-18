@@ -1,0 +1,4 @@
+# 统一换行符，保证在 Windows 上 clone 后运行 build 不会出现“内容一样却显示已修改”
+* text=auto eol=lf
+*.png binary
+*.jpg binary
