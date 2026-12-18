@@ -70,6 +70,12 @@ python -m http.server 8000       # 然后访问 http://localhost:8000/dist/死�
 
 ```
 dead-sector/
+├── AGENTS.md             # 给新 AI 会话的控制面文件（意图/契约/纪律/DoD）
+├── README.md             # 本文件
+├── LICENSE               # MIT
+├── build.mjs             # 构建脚本：src/ → dist/死区值班.html
+├── dist/
+│   └── 死区值班.html      # 单文件产物（双击即玩）
 ├── src/
 │   ├── index.html        # 页面骨架（构建时把 CSS/JS 内联进去）
 │   ├── style.css         # 全部界面样式
@@ -78,9 +84,11 @@ dead-sector/
 │   ├── b-world.js        # 玩家、武器、僵尸 AI、子弹、波次、渲染
 │   └── c-ui.js           # HUD、菜单、升级、暂停、结算
 ├── tests/
-│   └── logic.test.mjs    # 12 项回归测试（node:test）
-├── build.mjs             # 构建脚本：输出单文件
-└── README.md
+│   └── logic.test.mjs    # 18 项回归测试（node:test）
+├── tools/
+│   ├── smoke.mjs         # 端到端冒烟（CDP 驱动无头 Edge/Chrome）
+│   └── bench-waves.mjs   # A3 波次配比基准
+└── docs/                 # 课程作业 A1–A8 证据、选型资料与截图
 ```
 
 **构建产物**：`dist/死区值班.html` —— 工程包内的规范产物，已纳入版本库，clone 下来就能玩。
@@ -94,7 +102,7 @@ dead-sector/
 # 在工程根目录（dead-sector/）执行
 node build.mjs
 # built: ...\dead-sector\dist\死区值班.html
-# size : 78.3 KB
+# size : 80.8 KB
 ```
 
 构建只做一件事：把 `style.css` 与四个 JS 依次塞进 `index.html` 的占位符。
@@ -110,7 +118,7 @@ node --test tests/logic.test.mjs
 node tools/smoke.mjs        # 端到端冒烟，需要本机装有 Edge 或 Chrome
 ```
 
-当前结果（真实输出，12/12 通过）：
+当前结果（真实输出，18/18 通过）：
 
 ```
 ✔ 经验曲线：1 级需要 6 点，且随等级严格递增
@@ -125,7 +133,13 @@ node tools/smoke.mjs        # 端到端冒烟，需要本机装有 Edge 或 Chro
 ✔ 存档契约：缺字段或类型不符必须判为非法
 ✔ 基础数学工具
 ✔ 冲刺距离：轻装等级越高，冲刺位移越远
-ℹ tests 12  pass 12  fail 0
+✔ waveTypes（方案B）：长度与取值合法
+✔ waveTypes（方案B）：第一波只有游荡者
+✔ waveTypes（方案B）：配额符合最大余数法（第 10 波 34 只）
+✔ waveTypes（方案B）：相同种子结果可复现
+✔ waveTypes（方案B）：边界数量 count=0 与 count=1
+✔ waveTypes（方案B）：奇数配额（n=10, count=11）按最大余数法稳定分配
+ℹ tests 18  pass 18  fail 0
 ```
 
 测试打的是 `src/logic.js` —— 游戏运行时用的**就是**这份实现（构建时原样内联），

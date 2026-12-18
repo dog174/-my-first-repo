@@ -47,7 +47,7 @@
 ## 4. 必需命令（改完必须能跑）
 
 ```bash
-# 纯函数回归（必须全绿；当前基线 12 项，A3 合入后 16 项）
+# 纯函数回归（必须全绿；当前基线 18 项）
 node --test tests/logic.test.mjs
 
 # 端到端冒烟（需要本机有 Edge 或 Chrome；可用 SMOKE_BROWSER 指定浏览器路径）
@@ -64,7 +64,7 @@ node build.mjs
 - **存档** `localStorage["deadsector.save.v1"]`：`bestWave/bestScore/bestKills/totalRuns` 为 number，`muted` 为 boolean。
   字段或类型变更 → 必须同步 `Logic.saveSchemaOK()`、README 第七节、`tests/logic.test.mjs`。
 - **`Logic` 导出**：`clamp, lerp, xpNeed, waveCount, waveWeights, pickType, waveTypes, bossWave, hitDamage, dashDistance, applyXP, saveSchemaOK`
-  （`waveTypes` 在 A3 合入后存在）。纯函数不得访问 DOM、时间、`Math.random`（随机源必须由参数注入）。
+  （`waveTypes` 为 A3 选定的洗牌袋方案；`dashDistance` 为 A4 交接修复时抽出的纯函数）。纯函数不得访问 DOM、时间、`Math.random`（随机源必须由参数注入）。
 - **波次**：`waveCount(n) = min(52, round(4 + n*2.3 + max(0,n-5)*1.4))`；每 5 波追加 1 只首领。
 - **经验曲线**：`xpNeed(1) = 6`，随等级严格递增；`applyXP` 支持一次跨多级并累计 `gained`。
 - **数值入口**：武器在 `b-world.js` 的 `WEAPONS`，僵尸在 `ZTYPE`，升级在 `UPGRADES`，波次权重/数量在 `logic.js`。
