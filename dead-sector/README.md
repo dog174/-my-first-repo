@@ -73,12 +73,12 @@ dead-sector/
 ├── src/
 │   ├── index.html        # 页面骨架（构建时把 CSS/JS 内联进去）
 │   ├── style.css         # 全部界面样式
-│   ├── logic.js          # 纯函数层：经验曲线 / 波次配比 / 伤害 / 存档契约（游戏与测试共用）
+│   ├── logic.js          # 纯函数层：经验曲线 / 波次配比 / 伤害 / 冲刺位移 / 存档契约（游戏与测试共用）
 │   ├── a-core.js         # 主循环、输入、音效、存档、地面烘焙、灯光遮罩
 │   ├── b-world.js        # 玩家、武器、僵尸 AI、子弹、波次、渲染
 │   └── c-ui.js           # HUD、菜单、升级、暂停、结算
 ├── tests/
-│   └── logic.test.mjs    # 11 项回归测试（node:test）
+│   └── logic.test.mjs    # 12 项回归测试（node:test）
 ├── build.mjs             # 构建脚本：输出单文件
 └── README.md
 ```
@@ -110,7 +110,7 @@ node --test tests/logic.test.mjs
 node tools/smoke.mjs        # 端到端冒烟，需要本机装有 Edge 或 Chrome
 ```
 
-当前结果（真实输出，11/11 通过）：
+当前结果（真实输出，12/12 通过）：
 
 ```
 ✔ 经验曲线：1 级需要 6 点，且随等级严格递增
@@ -124,7 +124,8 @@ node tools/smoke.mjs        # 端到端冒烟，需要本机装有 Edge 或 Chro
 ✔ 经验结算：不够升级时不动等级
 ✔ 存档契约：缺字段或类型不符必须判为非法
 ✔ 基础数学工具
-ℹ tests 11  pass 11  fail 0
+✔ 冲刺距离：轻装等级越高，冲刺位移越远
+ℹ tests 12  pass 12  fail 0
 ```
 
 测试打的是 `src/logic.js` —— 游戏运行时用的**就是**这份实现（构建时原样内联），

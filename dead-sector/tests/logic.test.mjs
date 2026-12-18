@@ -90,3 +90,14 @@ test('基础数学工具', () => {
   assert.equal(L.clamp(-1, 0, 3), 0);
   assert.equal(L.lerp(0, 10, 0.5), 5);
 });
+
+test('冲刺距离：轻装等级越高，冲刺位移越远', () => {
+  const spd = 205, dt = 0.17;
+  assert.equal(L.dashDistance(spd, 1, dt), spd * 3.4 * dt);
+  let prev = 0;
+  for (let lv = 0; lv <= 3; lv++) {
+    const d = L.dashDistance(spd, 1 + 0.3 * lv, dt);
+    assert.ok(d > prev, `轻装 ${lv} 级应比上一级冲刺更远`);
+    prev = d;
+  }
+});

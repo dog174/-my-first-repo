@@ -400,6 +400,11 @@ h2.msg.win{color:var(--acid);text-shadow:0 0 26px rgba(184,240,74,.45)}
     return base * mul * (crit ? 2 : 1);
   }
 
+  /** 冲刺位移：基础速度 × 3.4 倍冲刺倍率 × 轻装加成（dashPow）× 帧时长 */
+  function dashDistance(spd, dashPow, dt) {
+    return spd * 3.4 * dashPow * dt;
+  }
+
   /**
    * 纯函数式经验结算，支持一次拾取跨多级。
    * @param {{level:number,xp:number,xpNext:number}} s
@@ -425,7 +430,7 @@ h2.msg.win{color:var(--acid);text-shadow:0 0 26px rgba(184,240,74,.45)}
     return Object.keys(SAVE_FIELDS).every((k) => typeof o[k] === SAVE_FIELDS[k]);
   }
 
-  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, bossWave, hitDamage, applyXP, saveSchemaOK };
+  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, bossWave, hitDamage, dashDistance, applyXP, saveSchemaOK };
 });
 
 
@@ -1083,8 +1088,9 @@ function updatePlayer(dt) {
   let spd = 205 * p.stats.speedMul;
   if (p.dashT > 0) {
     p.dashT -= dt;
-    p.x += p.dashDx * spd * 3.4 * dt;
-    p.y += p.dashDy * spd * 3.4 * dt;
+    const step = Logic.dashDistance(spd, p.stats.dashPow, dt);
+    p.x += p.dashDx * step;
+    p.y += p.dashDy * step;
     if (Math.random() < 0.6) G.particles.push({ x: p.x, y: p.y, vx: rand(30, -30), vy: rand(30, -30), life: 0.35, max: 0.35, size: 3, color: '#7fd8c8', grav: 0 });
   } else {
     p.x += ax.x * spd * dt;

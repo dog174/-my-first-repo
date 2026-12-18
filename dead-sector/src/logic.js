@@ -47,6 +47,11 @@
     return base * mul * (crit ? 2 : 1);
   }
 
+  /** 冲刺位移：基础速度 × 3.4 倍冲刺倍率 × 轻装加成（dashPow）× 帧时长 */
+  function dashDistance(spd, dashPow, dt) {
+    return spd * 3.4 * dashPow * dt;
+  }
+
   /**
    * 纯函数式经验结算，支持一次拾取跨多级。
    * @param {{level:number,xp:number,xpNext:number}} s
@@ -72,5 +77,5 @@
     return Object.keys(SAVE_FIELDS).every((k) => typeof o[k] === SAVE_FIELDS[k]);
   }
 
-  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, bossWave, hitDamage, applyXP, saveSchemaOK };
+  return { clamp, lerp, xpNeed, waveCount, waveWeights, pickType, bossWave, hitDamage, dashDistance, applyXP, saveSchemaOK };
 });

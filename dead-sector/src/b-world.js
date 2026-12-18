@@ -274,8 +274,9 @@ function updatePlayer(dt) {
   let spd = 205 * p.stats.speedMul;
   if (p.dashT > 0) {
     p.dashT -= dt;
-    p.x += p.dashDx * spd * 3.4 * dt;
-    p.y += p.dashDy * spd * 3.4 * dt;
+    const step = Logic.dashDistance(spd, p.stats.dashPow, dt);
+    p.x += p.dashDx * step;
+    p.y += p.dashDy * step;
     if (Math.random() < 0.6) G.particles.push({ x: p.x, y: p.y, vx: rand(30, -30), vy: rand(30, -30), life: 0.35, max: 0.35, size: 3, color: '#7fd8c8', grav: 0 });
   } else {
     p.x += ax.x * spd * dt;
