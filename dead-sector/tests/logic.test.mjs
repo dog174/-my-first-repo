@@ -101,3 +101,53 @@ test('冲刺距离：轻装等级越高，冲刺位移越远', () => {
     prev = d;
   }
 });
+
+/* ---------- A3 方案 B（洗牌袋）的 waveTypes 契约 ---------- */
+function lcg(seed) {
+  let s = seed >>> 0;
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+test('waveTypes（方案B）：长度与取值合法', () => {
+  for (let n = 1; n <= 20; n++) {
+    const count = L.waveCount(n);
+    const arr = L.waveTypes(n, count, lcg(n));
+    assert.equal(arr.length, count);
+    for (const t of arr) assert.ok(['walker', 'runner', 'spitter', 'brute'].includes(t));
+  }
+});
+
+test('waveTypes（方案B）：第一波只有游荡者', () => {
+  assert.deepEqual([...new Set(L.waveTypes(1, 6, lcg(1)))], ['walker']);
+});
+
+test('waveTypes（方案B）：配额符合最大余数法（第 10 波 34 只）', () => {
+  const arr = L.waveTypes(10, 34, lcg(42));
+  const c = { brute: 0, spitter: 0, runner: 0, walker: 0 };
+  for (const t of arr) c[t]++;
+  assert.deepEqual(c, { brute: 5, spitter: 7, runner: 13, walker: 9 });
+});
+
+test('waveTypes（方案B）：相同种子结果可复现', () => {
+  const a = L.waveTypes(7, 20, lcg(2026));
+  const b = L.waveTypes(7, 20, lcg(2026));
+  assert.deepEqual(a, b);
+  assert.equal(a.length, 20);
+});
+
+test('waveTypes（方案B）：边界数量 count=0 与 count=1', () => {
+  assert.deepEqual(L.waveTypes(10, 0, lcg(1)), []);
+  const one = L.waveTypes(10, 1, lcg(1));
+  assert.equal(one.length, 1);
+  assert.ok(['walker', 'runner', 'spitter', 'brute'].includes(one[0]));
+  // count=1：四类都只有一个配额位，给余数最大的一类（第 10 波 runner 0.38 最大）
+  assert.deepEqual(L.waveTypes(10, 1, lcg(1)), ['runner']);
+});
+
+test('waveTypes（方案B）：奇数配额（n=10, count=11）按最大余数法稳定分配', () => {
+  const arr = L.waveTypes(10, 11, lcg(7));
+  const c = { brute: 0, spitter: 0, runner: 0, walker: 0 };
+  for (const t of arr) c[t]++;
+  // 精确值 1.76 / 2.20 / 4.18 / 2.86：向下取整 9，剩 2 个给余数最大的 walker(.86)、brute(.76)
+  assert.deepEqual(c, { brute: 2, spitter: 2, runner: 4, walker: 3 });
+});
