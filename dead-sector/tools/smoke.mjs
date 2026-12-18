@@ -3,14 +3,23 @@
    退出码 0 = 全部通过
 */
 import { spawn } from 'node:child_process';
-import { mkdtempSync, copyFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const src = resolve(process.argv[2] || join(here, '..', '..', '死区值班.html'));
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const src = resolve(process.argv[2] || join(here, '..', 'dist', '死区值班.html'));
+const BROWSERS = [
+  process.env.SMOKE_BROWSER,
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+].filter(Boolean);
+const EDGE = BROWSERS.find((p) => existsSync(p));
+if (!EDGE) { console.error('找不到 Edge/Chrome，可用环境变量 SMOKE_BROWSER 指定浏览器路径'); process.exit(2); }
+if (!existsSync(src)) { console.error('找不到游戏文件：' + src); process.exit(2); }
 const PORT = 9333;
 
 const work = mkdtempSync(join(tmpdir(), 'ds-smoke-'));

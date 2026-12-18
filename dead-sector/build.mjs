@@ -21,13 +21,9 @@ const out = html
   .replace('/*__CSS__*/', () => css)
   .replace('/*__JS__*/', () => banner + '\n' + js);
 
-// 1) 工程包内的规范产物  2) 工作区根目录的便捷副本（同一份内容，双击即玩）
 const dist = join(root, 'dist');
 if (!existsSync(dist)) mkdirSync(dist, { recursive: true });
 const canonical = join(dist, '死区值班.html');
 writeFileSync(canonical, out, 'utf8');
-const convenience = join(root, '..', '死区值班.html');
-writeFileSync(convenience, out, 'utf8');
 console.log('built:', canonical);
-console.log('copy :', convenience);
 console.log('size :', (out.length / 1024).toFixed(1) + ' KB');

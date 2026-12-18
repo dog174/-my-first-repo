@@ -23,15 +23,16 @@
 
 ### 方式 A：直接双击（推荐）
 
-打开工作区根目录的 **`死区值班.html`**，浏览器加载完即可开始。
+打开本工程下的 **`dist/死区值班.html`**，浏览器加载完即可开始。
 不需要 Node、不需要安装依赖、不需要联网。
+
+（在 GitHub 上可以直接打开 `dead-sector/dist/死区值班.html` 点 Raw/下载，但请用浏览器打开本地文件而不是看源码。）
 
 ### 方式 B：本地静态服务器（可选）
 
 ```bash
-# 在工作区根目录执行任意一种
-start 死区值班.html            # Windows
-python -m http.server 8000     # 然后访问 http://localhost:8000/死区值班.html
+# 在工程根目录（dead-sector/）执行
+python -m http.server 8000       # 然后访问 http://localhost:8000/dist/死区值班.html
 ```
 
 ### 环境要求
@@ -68,7 +69,7 @@ python -m http.server 8000     # 然后访问 http://localhost:8000/死区值班
 ## 四、目录结构
 
 ```
-zombie-survival/
+dead-sector/
 ├── src/
 │   ├── index.html        # 页面骨架（构建时把 CSS/JS 内联进去）
 │   ├── style.css         # 全部界面样式
@@ -82,19 +83,17 @@ zombie-survival/
 └── README.md
 ```
 
-**构建产物**：
-- `dist/死区值班.html` —— 工程包内的规范产物，已纳入版本库，clone 下来就能玩
-- `../死区值班.html` —— 工作区根目录的便捷副本，内容与上面完全一致（同一次构建写出两份，不存在版本漂移）
+**构建产物**：`dist/死区值班.html` —— 工程包内的规范产物，已纳入版本库，clone 下来就能玩。
+构建只写这一个文件，不会在仓库外产生副本。
 
 ---
 
 ## 五、构建
 
 ```bash
-cd zombie-survival
+# 在工程根目录（dead-sector/）执行
 node build.mjs
-# built: dist\死区值班.html
-# copy : ..\死区值班.html
+# built: ...\dead-sector\dist\死区值班.html
 # size : 78.3 KB
 ```
 
@@ -106,8 +105,9 @@ node build.mjs
 ## 六、测试
 
 ```bash
-cd zombie-survival
+# 在工程根目录（dead-sector/）执行
 node --test tests/logic.test.mjs
+node tools/smoke.mjs        # 端到端冒烟，需要本机装有 Edge 或 Chrome
 ```
 
 当前结果（真实输出，11/11 通过）：
@@ -212,6 +212,6 @@ MIT License，见 [LICENSE](LICENSE)。
 
 1. 先跑 `node --test tests/logic.test.mjs`，全绿再动手。
 2. 想调数值，只改 `src/logic.js` 与 `src/b-world.js` 顶部的 `WEAPONS` / `ZTYPE` 两张表；
-   改完 `node build.mjs` 重新生成单文件。**不要直接改 `死区值班.html`**，它每次构建都会被覆盖。
+   改完 `node build.mjs` 重新生成单文件。**不要直接改 `dist/死区值班.html`**，它每次构建都会被覆盖。
 3. 改完在浏览器里至少验证：开局能射击 → 击杀掉球 → 升级三选一 → 按 P 暂停 → 按 Esc 恢复。
 4. 新增需求前，先回上面「三不原则」对照一次。
