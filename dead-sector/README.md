@@ -104,7 +104,7 @@ dead-sector/
 # 在工程根目录（dead-sector/）执行
 node build.mjs
 # built: ...\dead-sector\dist\死区值班.html
-# size : 79.9 KB
+# size : 80.0 KB
 ```
 
 构建只做一件事：把 `style.css` 与四个 JS 依次塞进 `index.html` 的占位符。
